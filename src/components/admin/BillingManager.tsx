@@ -300,13 +300,9 @@ export const BillingManager: React.FC = () => {
                             تحصيل دفعة
                           </button>
                         )}
-                        {inv.paid_piastres > 0 && (
+                        {inv.paid_piastres > 0 && inv.latest_receipt_number && (
                           <button
-                            onClick={async () => {
-                              // Fetch latest payment receipt for this invoice
-                              const p = await apiFetch<{ receipt: any }>(`/api/nurseries/${nurseryId}/receipts/REC-202611-0001`).catch(() => null);
-                              setActiveReceiptNumber('REC-202611-0001');
-                            }}
+                            onClick={() => setActiveReceiptNumber(inv.latest_receipt_number as string)}
                             className="px-2.5 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold flex items-center gap-1"
                             title="عرض أحدث إيصال سداد"
                           >

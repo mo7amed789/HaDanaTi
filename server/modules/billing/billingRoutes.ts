@@ -37,7 +37,11 @@ billingRouter.get('/:nurseryId/invoices', requireNurseryRole(['admin', 'parent']
          FROM child_fee_payments p
          WHERE p.invoice_id = i.id),
         0
-      ) as paid_piastres
+      ) as paid_piastres,
+      (SELECT p.receipt_number
+         FROM child_fee_payments p
+        WHERE p.invoice_id = i.id AND p.is_reversal = 0
+        ORDER BY p.created_at DESC LIMIT 1) as latest_receipt_number
     FROM child_fee_invoices i
     JOIN children c ON c.id = i.child_id
     LEFT JOIN classrooms cl ON cl.id = c.classroom_id

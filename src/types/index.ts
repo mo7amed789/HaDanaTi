@@ -125,6 +125,7 @@ export interface Invoice {
   remainingFormatted: string;
   due_date: string;
   status: 'unpaid' | 'partial' | 'paid' | 'cancelled';
+  latest_receipt_number?: string | null;
   created_at: string;
 }
 

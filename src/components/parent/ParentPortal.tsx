@@ -262,9 +262,9 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                         )}
                       </div>
 
-                      {inv.paid_piastres > 0 && (
+                      {inv.paid_piastres > 0 && inv.latest_receipt_number && (
                         <button
-                          onClick={() => setActiveReceiptNumber('REC-202611-0001')}
+                          onClick={() => setActiveReceiptNumber(inv.latest_receipt_number as string)}
                           className="px-3 py-1.5 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-800 font-bold text-xs flex items-center gap-1.5 shadow-xs"
                         >
                           <Printer className="w-3.5 h-3.5 text-neutral-500" />
@@ -435,10 +435,42 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                         <Calendar className="w-4 h-4 text-teal-600" />
                         <span className="font-bold text-sm text-neutral-900 font-mono tabular-nums">{item.date}</span>
                       </div>
-                      <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                        {item.attendance_status === 'present' ? 'حضور بالفصل' : 'مسجل'}
-                      </span>
+                      {item.attendance_status === 'present' ? (
+                        <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                          حضور بالفصل
+                        </span>
+                      ) : item.attendance_status === 'absent' ? (
+                        <span className="text-[11px] font-semibold text-rose-800 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
+                          غياب
+                        </span>
+                      ) : item.attendance_status === 'excused' ? (
+                        <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                          غياب بعذر
+                        </span>
+                      ) : item.attendance_status === 'late' ? (
+                        <span className="text-[11px] font-semibold text-blue-800 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
+                          حضور متأخر
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded-md border border-neutral-200">
+                          لم يُسجَّل
+                        </span>
+                      )}
                     </div>
+
+                    {/* Absence / excuse: show the reason when there is one */}
+                    {item.attendance_status !== 'present' && item.attendance_status !== 'late' && (
+                      <div className={`p-2.5 rounded-lg border text-xs ${
+                        item.attendance_status === 'absent'
+                          ? 'bg-rose-50/60 border-rose-100 text-rose-900'
+                          : 'bg-amber-50/60 border-amber-100 text-amber-900'
+                      }`}>
+                        <span className="font-bold">
+                          {item.attendance_status === 'absent' ? 'لم يحضر هذا اليوم' : 'غياب بعذر'}
+                        </span>
+                        {item.attendance_notes ? <span> · {item.attendance_notes}</span> : <span> · بدون ملاحظة مسجلة</span>}
+                      </div>
+                    )}
 
                     {/* Attendance check-in / check-out */}
                     {(item.check_in_time || item.check_out_time) && (
