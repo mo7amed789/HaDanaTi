@@ -1,3 +1,5 @@
+import { WelcomeBanner } from '../common/NurseryArt';
+import { Modal } from '../common/Modal';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { AttendanceRecord, Classroom, AuthorizedPickup } from '../../types';
@@ -173,11 +175,12 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
 
   return (
     <div className="space-y-6">
+      <WelcomeBanner title={activeTab === 'teacher_reports' ? 'لحظات تستحق أن نحكيها' : 'يوم جميل في فصلنا'} description={activeTab === 'teacher_reports' ? 'شاركي الأهل الوجبات والأنشطة والملاحظات التي تجعل يوم طفلهم مميزًا.' : 'استقبلي الصغار بابتسامة، وتابعي حضورهم وعودتهم إلى أهلهم بسهولة.'} />
       {/* Header and Classroom Picker */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-extrabold text-neutral-900 tracking-tight">
-            مساحة عمل المعلمة (Teacher Workspace)
+            {activeTab === 'teacher_reports' ? 'التقارير اليومية' : 'الحضور والانصراف'}
           </h1>
           <p className="text-xs text-neutral-500 mt-0.5">
             تسجيل حضور وانصراف الفصل بالاستلام المعتمد ونشر التقارير اليومية لأولياء الأمور
@@ -189,6 +192,7 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-neutral-700 whitespace-nowrap">الفصل الحالي:</span>
             <select
+              aria-label="الفصل الحالي"
               value={selectedClassroomId}
               onChange={(e) => setSelectedClassroomId(e.target.value)}
               className="px-3 py-2 border border-neutral-300 rounded-xl bg-white text-xs font-semibold focus:border-teal-500 outline-hidden"
@@ -204,13 +208,13 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
       </div>
 
       {message && (
-        <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
           {error}
         </div>
       )}
@@ -219,19 +223,19 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
       <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-xs flex flex-wrap items-center justify-between gap-4 text-xs">
         <div className="flex items-center gap-4">
           <div>
-            <span className="text-neutral-500 block text-[11px]">أطفال الفصل:</span>
+            <span className="text-neutral-500 block text-[13px]">أطفال الفصل:</span>
             <span className="font-bold font-mono text-base text-neutral-900">{records.length}</span>
           </div>
           <div className="h-8 w-px bg-neutral-200" />
           <div>
-            <span className="text-neutral-500 block text-[11px]">حاضرون الآن:</span>
+            <span className="text-neutral-500 block text-[13px]">حاضرون الآن:</span>
             <span className="font-bold font-mono text-base text-emerald-700">
               {records.filter((r) => r.check_in_time && !r.check_out_time).length}
             </span>
           </div>
           <div className="h-8 w-px bg-neutral-200" />
           <div>
-            <span className="text-neutral-500 block text-[11px]">تم الانصراف:</span>
+            <span className="text-neutral-500 block text-[13px]">تم الانصراف:</span>
             <span className="font-bold font-mono text-base text-neutral-600">
               {records.filter((r) => r.check_out_time).length}
             </span>
@@ -253,9 +257,9 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
       {/* Children Attendance & Report Cards (Mobile & Desktop optimized) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {loading ? (
-          <div className="p-8 text-center text-xs text-neutral-500 col-span-2">جاري التحميل...</div>
+          <div className="p-8 text-center text-xs text-neutral-500 col-span-full">جاري التحميل...</div>
         ) : records.length === 0 ? (
-          <div className="p-12 text-center text-xs text-neutral-400 bg-white rounded-xl border border-neutral-200 col-span-2">
+          <div className="p-12 text-center text-xs text-neutral-400 bg-white rounded-xl border border-neutral-200 col-span-full">
             لا يوجد أطفال مقيدون في هذا الفصل
           </div>
         ) : (
@@ -274,14 +278,14 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
                       <h3 className="font-bold text-sm text-neutral-900">
                         {child.first_name} {child.last_name}
                       </h3>
-                      <div className="text-[11px] text-neutral-500 mt-0.5">
+                      <div className="text-[13px] text-neutral-500 mt-0.5">
                         فصل: {child.classroom_name}
                       </div>
                     </div>
 
                     {/* Status Pill */}
                     <span
-                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                      className={`text-[13px] font-semibold px-2 py-0.5 rounded-md ${
                         isCheckedOut
                           ? 'bg-neutral-100 text-neutral-700'
                           : isCheckedIn
@@ -316,7 +320,7 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
 
                 {/* Workflow Actions */}
                 <div className="flex items-center gap-2 pt-2 border-t border-neutral-100">
-                  {!isCheckedIn ? (
+                  {activeTab !== 'teacher_reports' && (!isCheckedIn ? (
                     <button
                       onClick={() => handleCheckIn(child.child_id)}
                       className="flex-1 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition-colors"
@@ -330,7 +334,7 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
                     >
                       تسجيل الانصراف والاستلام
                     </button>
-                  ) : null}
+                  ) : null)}
 
                   <button
                     onClick={() => {
@@ -357,7 +361,7 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
 
       {/* Modal: Check-Out with Authorized Pickup Verification */}
       {selectedChildForCheckout && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="تسجيل الانصراف" onClose={() => setSelectedChildForCheckout(null)}>
           <div className="bg-white rounded-2xl max-w-md w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <div className="flex items-center gap-2 mb-2">
               <Shield className="w-5 h-5 text-amber-600" />
@@ -393,8 +397,8 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
                         />
                         <div className="flex-1 min-w-0">
                           <span className="font-bold text-neutral-900">{p.name}</span>
-                          <span className="text-[11px] text-neutral-500 mr-2">({p.relationship})</span>
-                          <div className="text-[10px] text-neutral-400 font-mono mt-0.5">
+                          <span className="text-[13px] text-neutral-500 ms-2">({p.relationship})</span>
+                          <div className="text-[12px] text-neutral-400 font-mono mt-0.5">
                             هاتف: {p.phone} {p.national_id && `· بطاقة: ${p.national_id}`}
                           </div>
                         </div>
@@ -424,8 +428,8 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
 
               {selectedPickupName === 'other' && (
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">اسم الشخص المستلم وصلة القرابة *</label>
-                  <input
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="TeacherWorkspace-field-1">اسم الشخص المستلم وصلة القرابة *</label>
+                  <input id="TeacherWorkspace-field-1"
                     type="text"
                     required
                     placeholder="اسم المستلم الثلاثي وصفته"
@@ -453,12 +457,12 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Modal: Daily Report Editor */}
       {selectedChildForReport && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="التقرير اليومي" onClose={() => setSelectedChildForReport(null)}>
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <h3 className="font-bold text-base text-neutral-900 mb-1">
               إعداد التقرير اليومي: {selectedChildForReport.first_name} {selectedChildForReport.last_name}
@@ -486,15 +490,15 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
                       }`}
                     >
                       <div className="text-base">{m.emoji}</div>
-                      <div className="text-[10px] mt-0.5">{m.label}</div>
+                      <div className="text-[12px] mt-0.5">{m.label}</div>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">التغذية والوجبات *</label>
-                <textarea
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="TeacherWorkspace-field-2">التغذية والوجبات *</label>
+                <textarea id="TeacherWorkspace-field-2"
                   rows={2}
                   required
                   value={reportForm.mealsSummary}
@@ -504,21 +508,21 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">فترة القيلولة / النوم (بالدقائق)</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="TeacherWorkspace-field-3">فترة القيلولة / النوم (بالدقائق)</label>
+                <input id="TeacherWorkspace-field-3"
                   type="number"
                   min="0"
                   step="15"
                   value={reportForm.napMinutes}
                   onChange={(e) => setReportForm({ ...reportForm, napMinutes: e.target.value })}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   dir="ltr"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">الأنشطة والمهارات التفاعلية *</label>
-                <textarea
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="TeacherWorkspace-field-4">الأنشطة والمهارات التفاعلية *</label>
+                <textarea id="TeacherWorkspace-field-4"
                   rows={2}
                   required
                   value={reportForm.activitiesSummary}
@@ -528,10 +532,10 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="TeacherWorkspace-field-5">
                   ملاحظة فردية خاصة لولي الأمر (سرية وفردية)
                 </label>
-                <textarea
+                <textarea id="TeacherWorkspace-field-5"
                   rows={2}
                   placeholder="ملاحظة خاصة بسلوك الطفل، احتياج ملابس إضافية، أدوية..."
                   value={reportForm.individualNotes}
@@ -557,12 +561,12 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Modal: Batch Shared Activity */}
       {showBatchModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="نشاط جماعي" onClose={() => setShowBatchModal(false)}>
           <div className="bg-white rounded-2xl max-w-md w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <h3 className="font-bold text-base text-neutral-900 mb-1">
               تسجيل نشاط جماعي للفصل
@@ -573,8 +577,8 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
 
             <form onSubmit={handleBatchSharedActivity} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">نص النشاط الجماعي *</label>
-                <textarea
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="TeacherWorkspace-field-6">نص النشاط الجماعي *</label>
+                <textarea id="TeacherWorkspace-field-6"
                   rows={3}
                   required
                   value={batchActivityText}
@@ -623,7 +627,7 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
