@@ -1,3 +1,4 @@
+import { Modal } from '../common/Modal';
 import React, { useState, useEffect } from 'react';
 import type { Nursery } from '../../types';
 import { apiFetch } from '../../services/api';
@@ -163,13 +164,13 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
       </div>
 
       {message && (
-        <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
           {error}
         </div>
       )}
@@ -184,7 +185,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
           <div className="text-2xl font-extrabold text-neutral-900 font-mono tabular-nums">
             {stats?.totalNurseries || 0}
           </div>
-          <div className="text-[11px] text-teal-700 font-medium mt-1">
+          <div className="text-[13px] text-teal-700 font-medium mt-1">
             {stats?.activeSubscriptions || 0} اشتراك نشط حالياً
           </div>
         </div>
@@ -197,7 +198,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
           <div className="text-2xl font-extrabold text-neutral-900 font-mono tabular-nums">
             {stats?.totalChildrenAcrossAllNurseries || 0}
           </div>
-          <div className="text-[11px] text-neutral-500 mt-1">
+          <div className="text-[13px] text-neutral-500 mt-1">
             عبر جميع الحضانات المسجلة
           </div>
         </div>
@@ -210,7 +211,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
           <div className="text-2xl font-extrabold text-neutral-900 font-mono tabular-nums">
             {stats ? (stats.totalRevenuePiastres / 100).toLocaleString('en-US') : 0} <span className="text-xs font-normal">ج.م</span>
           </div>
-          <div className="text-[11px] text-emerald-700 font-medium mt-1">
+          <div className="text-[13px] text-emerald-700 font-medium mt-1">
             رسوم اشتراكات شهرية مدفوعة
           </div>
         </div>
@@ -223,7 +224,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
           <div className="text-sm font-bold text-neutral-800 mt-1">
             مفصول بالكامل
           </div>
-          <div className="text-[11px] text-neutral-500 mt-1">
+          <div className="text-[13px] text-neutral-500 mt-1">
             بيانات الأطفال محجوبة عن مدير المنصة
           </div>
         </div>
@@ -247,7 +248,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
                     <p>• إشعارات وتقارير يومية</p>
                   </div>
                 </div>
-                <div className="mt-4 pt-3 border-t border-neutral-200 text-[11px] text-teal-700 font-semibold">
+                <div className="mt-4 pt-3 border-t border-neutral-200 text-[13px] text-teal-700 font-semibold">
                   باقة معتمدة ونشطة
                 </div>
               </div>
@@ -258,27 +259,27 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
         <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden">
           <div className="p-4 border-b border-neutral-100 flex items-center justify-between">
             <h2 className="text-xs font-bold text-neutral-900">سجل عمليات المنصة والتدقيق الأمني (Audit Log)</h2>
-            <span className="text-[11px] text-neutral-500">آخر 100 عملية مسجلة</span>
+            <span className="text-[13px] text-neutral-500">آخر 100 عملية مسجلة</span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
+            <table className="mobile-records w-full text-start text-xs">
               <thead className="bg-neutral-50 text-neutral-600 border-b border-neutral-200">
                 <tr>
-                  <th className="py-2.5 px-4 font-bold">الوقت والتاريخ</th>
-                  <th className="py-2.5 px-4 font-bold">المنفذ</th>
-                  <th className="py-2.5 px-4 font-bold">الحضانة</th>
-                  <th className="py-2.5 px-4 font-bold">العملية</th>
-                  <th className="py-2.5 px-4 font-bold">الكيان</th>
+                  <th scope="col" className="py-2.5 px-4 font-bold">الوقت والتاريخ</th>
+                  <th scope="col" className="py-2.5 px-4 font-bold">المنفذ</th>
+                  <th scope="col" className="py-2.5 px-4 font-bold">الحضانة</th>
+                  <th scope="col" className="py-2.5 px-4 font-bold">العملية</th>
+                  <th scope="col" className="py-2.5 px-4 font-bold">الكيان</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 text-neutral-700">
                 {auditLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-neutral-50/60">
-                    <td className="py-2.5 px-4 font-mono tabular-nums text-neutral-500">{log.created_at.slice(0, 16).replace('T', ' ')}</td>
-                    <td className="py-2.5 px-4 font-medium text-neutral-900">{log.user_name}</td>
-                    <td className="py-2.5 px-4 text-neutral-600">{log.nursery_name || 'المنصة العامة'}</td>
-                    <td className="py-2.5 px-4 font-mono text-[11px] text-teal-800">{log.action}</td>
-                    <td className="py-2.5 px-4 font-mono text-neutral-500">{log.entity_type}</td>
+                    <td data-label="الوقت والتاريخ" className="py-2.5 px-4 font-mono tabular-nums text-neutral-500"><div className="record-value">{log.created_at.slice(0, 16).replace('T', ' ')}</div></td>
+                    <td data-label="المنفذ" className="py-2.5 px-4 font-medium text-neutral-900"><div className="record-value">{log.user_name}</div></td>
+                    <td data-label="الحضانة" className="py-2.5 px-4 text-neutral-600"><div className="record-value">{log.nursery_name || 'المنصة العامة'}</div></td>
+                    <td data-label="العملية" className="py-2.5 px-4 font-mono text-[13px] text-teal-800"><div className="record-value">{log.action}</div></td>
+                    <td data-label="الكيان" className="py-2.5 px-4 font-mono text-neutral-500"><div className="record-value">{log.entity_type}</div></td>
                   </tr>
                 ))}
               </tbody>
@@ -290,18 +291,18 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
         <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-xs">
           <div className="p-4 border-b border-neutral-100 flex items-center justify-between">
             <h2 className="text-xs font-bold text-neutral-900">الحضانات المسجلة وحالة الاشتراكات</h2>
-            <span className="text-[11px] text-neutral-500">{nurseries.length} حضانة مسجلة</span>
+            <span className="text-[13px] text-neutral-500">{nurseries.length} حضانة مسجلة</span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
+            <table className="mobile-records w-full text-start text-xs">
               <thead className="bg-neutral-50 text-neutral-600 border-b border-neutral-200">
                 <tr>
-                  <th className="py-3 px-4 font-bold">الحضانة والمدينة</th>
-                  <th className="py-3 px-4 font-bold">المدير المسؤول</th>
-                  <th className="py-3 px-4 font-bold">باقة الاشتراك</th>
-                  <th className="py-3 px-4 font-bold">سعة الأطفال المستهلكة</th>
-                  <th className="py-3 px-4 font-bold">حالة الاشتراك</th>
-                  <th className="py-3 px-4 font-bold">نهاية الفترة</th>
+                  <th scope="col" className="py-3 px-4 font-bold">الحضانة والمدينة</th>
+                  <th scope="col" className="py-3 px-4 font-bold">المدير المسؤول</th>
+                  <th scope="col" className="py-3 px-4 font-bold">باقة الاشتراك</th>
+                  <th scope="col" className="py-3 px-4 font-bold">سعة الأطفال المستهلكة</th>
+                  <th scope="col" className="py-3 px-4 font-bold">حالة الاشتراك</th>
+                  <th scope="col" className="py-3 px-4 font-bold">نهاية الفترة</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 text-neutral-700">
@@ -312,9 +313,9 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
 
                   return (
                     <tr key={n.id} className="hover:bg-neutral-50/50">
-                      <td className="py-3 px-4">
+                      <td data-label="الحضانة والمدينة" className="py-3 px-4"><div className="record-value">
                         <div className="font-bold text-neutral-900">{n.name}</div>
-                        <div className="text-[11px] text-neutral-500 flex items-center gap-1.5 mt-0.5">
+                        <div className="text-[13px] text-neutral-500 flex items-center gap-1.5 mt-0.5">
                           <span>{n.city}</span>
                           {n.subdomain && (
                             <>
@@ -323,23 +324,23 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
                             </>
                           )}
                         </div>
-                      </td>
-                      <td className="py-3 px-4">
+                      </div></td>
+                      <td data-label="المدير المسؤول" className="py-3 px-4"><div className="record-value">
                         <div className="font-medium text-neutral-900">{n.admin_name || 'غير محدد'}</div>
-                        <div className="text-[11px] text-neutral-500 font-mono">{n.admin_email}</div>
-                      </td>
-                      <td className="py-3 px-4">
+                        <div className="text-[13px] text-neutral-500 font-mono">{n.admin_email}</div>
+                      </div></td>
+                      <td data-label="باقة الاشتراك" className="py-3 px-4"><div className="record-value">
                         <div className="font-semibold text-teal-800">{n.plan_name || 'الأساسية'}</div>
-                        <div className="text-[11px] text-neutral-500 font-mono tabular-nums">
+                        <div className="text-[13px] text-neutral-500 font-mono tabular-nums">
                           {n.monthly_price_piastres ? (n.monthly_price_piastres / 100).toLocaleString('en-US') : 0} ج.م / شهر
                         </div>
-                      </td>
-                      <td className="py-3 px-4">
+                      </div></td>
+                      <td data-label="سعة الأطفال المستهلكة" className="py-3 px-4"><div className="record-value">
                         <div className="flex items-center gap-2">
                           <span className="font-mono tabular-nums font-bold text-neutral-900">
                             {used} / {max}
                           </span>
-                          <span className="text-[10px] text-neutral-500">({ratio}%)</span>
+                          <span className="text-[12px] text-neutral-500">({ratio}%)</span>
                         </div>
                         <div className="w-28 bg-neutral-100 h-1.5 rounded-full overflow-hidden mt-1">
                           <div
@@ -347,10 +348,10 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
                             style={{ width: `${ratio}%` }}
                           />
                         </div>
-                      </td>
-                      <td className="py-3 px-4">
+                      </div></td>
+                      <td data-label="حالة الاشتراك" className="py-3 px-4"><div className="record-value">
                         <span
-                          className={`inline-flex items-center gap-1 font-semibold text-[11px] ${
+                          className={`inline-flex items-center gap-1 font-semibold text-[13px] ${
                             n.subscription_status === 'active'
                               ? 'text-emerald-700'
                               : n.subscription_status === 'past_due'
@@ -369,10 +370,10 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
                             ? 'متأخر السداد'
                             : 'معلق'}
                         </span>
-                      </td>
-                      <td className="py-3 px-4 font-mono tabular-nums text-neutral-600">
+                      </div></td>
+                      <td data-label="نهاية الفترة" className="py-3 px-4 font-mono tabular-nums text-neutral-600"><div className="record-value">
                         {n.current_period_end || '—'}
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })}
@@ -384,15 +385,15 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
 
       {/* Modal: Create Nursery */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="إضافة حضانة" onClose={() => setShowCreateModal(false)}>
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <h3 className="font-bold text-base text-neutral-900 mb-4 pb-2 border-b border-neutral-100">
               تسجيل حضانة جديدة وتعيين المدير
             </h3>
             <form onSubmit={handleCreateNursery} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">اسم الحضانة *</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="PlatformOwnerDashboard-field-1">اسم الحضانة *</label>
+                <input id="PlatformOwnerDashboard-field-1"
                   type="text"
                   required
                   placeholder="مثال: حضانة براعم المستقبل"
@@ -404,19 +405,19 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">النطاق الفرعي (Subdomain)</label>
-                  <input
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="PlatformOwnerDashboard-field-2">النطاق الفرعي (Subdomain)</label>
+                  <input id="PlatformOwnerDashboard-field-2"
                     type="text"
                     placeholder="baraem"
                     value={newNursery.subdomain}
                     onChange={(e) => setNewNursery({ ...newNursery, subdomain: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                     dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">المدينة</label>
-                  <input
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="PlatformOwnerDashboard-field-3">المدينة</label>
+                  <input id="PlatformOwnerDashboard-field-3"
                     type="text"
                     value={newNursery.city}
                     onChange={(e) => setNewNursery({ ...newNursery, city: e.target.value })}
@@ -426,8 +427,8 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">باقة الاشتراك وسعة الأطفال *</label>
-                <select
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="PlatformOwnerDashboard-field-4">باقة الاشتراك وسعة الأطفال *</label>
+                <select id="PlatformOwnerDashboard-field-4"
                   value={newNursery.planId}
                   onChange={(e) => setNewNursery({ ...newNursery, planId: e.target.value })}
                   className="w-full px-3 py-2 border border-neutral-300 rounded-xl bg-white"
@@ -444,8 +445,8 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
                 <p className="font-bold text-neutral-800 mb-2">بيانات حساب مدير الحضانة:</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-medium text-neutral-600 mb-1">اسم المدير *</label>
-                    <input
+                    <label className="block font-medium text-neutral-600 mb-1" htmlFor="PlatformOwnerDashboard-field-5">اسم المدير *</label>
+                    <input id="PlatformOwnerDashboard-field-5"
                       type="text"
                       required
                       placeholder="أ. سامح عبد الله"
@@ -455,14 +456,14 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-neutral-600 mb-1">البريد الإلكتروني *</label>
-                    <input
+                    <label className="block font-medium text-neutral-600 mb-1" htmlFor="PlatformOwnerDashboard-field-6">البريد الإلكتروني *</label>
+                    <input id="PlatformOwnerDashboard-field-6"
                       type="email"
                       required
                       placeholder="sameh@baraem.eg"
                       value={newNursery.adminEmail}
                       onChange={(e) => setNewNursery({ ...newNursery, adminEmail: e.target.value })}
-                      className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                      className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                       dir="ltr"
                     />
                   </div>
@@ -486,20 +487,20 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Modal: Record Subscription Payment */}
       {showPaymentModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="سداد الاشتراك" onClose={() => setShowPaymentModal(false)}>
           <div className="bg-white rounded-2xl max-w-md w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <h3 className="font-bold text-base text-neutral-900 mb-4 pb-2 border-b border-neutral-100">
               تسجيل سداد اشتراك شهري للحضانة
             </h3>
             <form onSubmit={handleRecordSubscriptionPayment} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">الحضانة المشتركة *</label>
-                <select
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="PlatformOwnerDashboard-field-7">الحضانة المشتركة *</label>
+                <select id="PlatformOwnerDashboard-field-7"
                   required
                   value={paymentData.nurseryId}
                   onChange={(e) => setPaymentData({ ...paymentData, nurseryId: e.target.value })}
@@ -515,22 +516,22 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">المبلغ المسدد (بالجنيه المصري) *</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="PlatformOwnerDashboard-field-8">المبلغ المسدد (بالجنيه المصري) *</label>
+                <input id="PlatformOwnerDashboard-field-8"
                   type="number"
                   required
                   min="1"
                   step="0.01"
                   value={paymentData.amountEgp}
                   onChange={(e) => setPaymentData({ ...paymentData, amountEgp: e.target.value })}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   dir="ltr"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">طريقة السداد *</label>
-                <select
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="PlatformOwnerDashboard-field-9">طريقة السداد *</label>
+                <select id="PlatformOwnerDashboard-field-9"
                   value={paymentData.paymentMethod}
                   onChange={(e) => setPaymentData({ ...paymentData, paymentMethod: e.target.value })}
                   className="w-full px-3 py-2 border border-neutral-300 rounded-xl bg-white"
@@ -543,21 +544,21 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">رقم الإيصال / المرجع البنكي *</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="PlatformOwnerDashboard-field-10">رقم الإيصال / المرجع البنكي *</label>
+                <input id="PlatformOwnerDashboard-field-10"
                   type="text"
                   required
                   placeholder="مثال: INSTA-99214"
                   value={paymentData.referenceNo}
                   onChange={(e) => setPaymentData({ ...paymentData, referenceNo: e.target.value })}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   dir="ltr"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">ملاحظات إضافية</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="PlatformOwnerDashboard-field-11">ملاحظات إضافية</label>
+                <input id="PlatformOwnerDashboard-field-11"
                   type="text"
                   placeholder="اشتراك شهر نوفمبر 2026"
                   value={paymentData.notes}
@@ -583,7 +584,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

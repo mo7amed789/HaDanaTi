@@ -72,13 +72,13 @@ export const ParentRequestsManager: React.FC = () => {
       </div>
 
       {message && (
-        <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
           {error}
         </div>
       )}
@@ -114,20 +114,20 @@ export const ParentRequestsManager: React.FC = () => {
             </div>
           ) : (
             notices.map((n) => (
-              <div key={n.id} className="bg-white rounded-xl border border-neutral-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-right">
+              <div key={n.id} className="bg-white rounded-xl border border-neutral-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-start">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-sm text-neutral-900">
                       الطفل: {n.first_name} {n.last_name}
                     </span>
-                    <span className="text-[11px] text-neutral-500 font-medium">({n.classroom_name || 'الفصل'})</span>
+                    <span className="text-[13px] text-neutral-500 font-medium">({n.classroom_name || 'الفصل'})</span>
                   </div>
                   <div className="text-xs text-neutral-600 mt-1 flex items-center gap-2 font-mono tabular-nums">
                     <Calendar className="w-3.5 h-3.5 text-neutral-400" />
                     <span>فترة الغياب: من {n.start_date} إلى {n.end_date}</span>
                   </div>
                   <p className="text-xs text-neutral-700 mt-1 font-medium">السبب: {n.reason}</p>
-                  <div className="text-[10px] text-neutral-400 mt-1">
+                  <div className="text-[12px] text-neutral-400 mt-1">
                     مقدم بواسطة: {n.parent_name} {n.parent_phone && `(${n.parent_phone})`} · {n.created_at.slice(0, 10)}
                   </div>
                 </div>
@@ -141,7 +141,7 @@ export const ParentRequestsManager: React.FC = () => {
                       تأكيد الاطلاع
                     </button>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                    <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-emerald-700">
                       <CheckCircle className="w-3.5 h-3.5" />
                       <span>تم الاطلاع</span>
                     </span>
@@ -168,7 +168,7 @@ export const ParentRequestsManager: React.FC = () => {
               } catch {}
 
               return (
-                <div key={req.id} className="bg-white rounded-xl border border-neutral-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-right">
+                <div key={req.id} className="bg-white rounded-xl border border-neutral-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-start">
                   <div>
                     <div className="font-bold text-sm text-neutral-900">
                       طلب تحديث طوارئ للطفل: {req.first_name} {req.last_name}
@@ -176,9 +176,9 @@ export const ParentRequestsManager: React.FC = () => {
                     <div className="text-xs text-neutral-700 mt-1 bg-amber-50/60 p-2.5 rounded-lg border border-amber-100">
                       <div>اسم جهة الطوارئ الجديد: <span className="font-bold text-neutral-900">{parsed.emergencyContactName}</span></div>
                       <div>رقم الهاتف الجديد: <span className="font-bold font-mono text-neutral-900">{parsed.emergencyContactPhone}</span></div>
-                      {parsed.notes && <div className="text-neutral-500 text-[11px] mt-0.5">ملاحظة: {parsed.notes}</div>}
+                      {parsed.notes && <div className="text-neutral-500 text-[13px] mt-0.5">ملاحظة: {parsed.notes}</div>}
                     </div>
-                    <div className="text-[10px] text-neutral-400 mt-1">
+                    <div className="text-[12px] text-neutral-400 mt-1">
                       طلب مقدم من: {req.parent_name} · {req.created_at.slice(0, 10)}
                     </div>
                   </div>
