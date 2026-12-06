@@ -7,6 +7,7 @@ import { Bell, Plus, Users, Send } from 'lucide-react';
 export const AnnouncementsManager: React.FC = () => {
   const { user } = useAuth();
   const nurseryId = user?.activeMembership?.nurseryId;
+  const isTeacher = user?.activeMembership?.role === 'teacher';
 
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
@@ -29,6 +30,7 @@ export const AnnouncementsManager: React.FC = () => {
       ]);
       setAnnouncements(annRes.announcements);
       setClassrooms(classRes.classrooms);
+      if (isTeacher) setNewAnn(current => ({ ...current, classroomId: current.classroomId || classRes.classrooms[0]?.id || '' }));
     } catch (err: any) {
       setError(err.message || 'فشل تحميل الإعلانات');
     } finally {
@@ -51,7 +53,7 @@ export const AnnouncementsManager: React.FC = () => {
       });
       setMessage('تم نشر الإعلان وإرسال الإشعار بنجاح');
       setShowForm(false);
-      setNewAnn({ title: '', content: '', classroomId: '' });
+      setNewAnn({ title: '', content: '', classroomId: isTeacher ? classrooms[0]?.id || '' : '' });
       loadData();
     } catch (err: any) {
       setError(err.message || 'فشل نشر الإعلان');
@@ -66,7 +68,7 @@ export const AnnouncementsManager: React.FC = () => {
             إعلانات الحضانة والتواصل الداخلي
           </h1>
           <p className="text-xs text-neutral-500 mt-0.5">
-            نشر إعلانات عامة لجميع أولياء الأمور أو إعلانات خاصة بفصول محددة
+            {isTeacher ? 'شاركي أخبار فصلك ولحظاته الجميلة مع أولياء الأمور' : 'أخبارنا الجميلة، ومواعيدنا المهمة، تصل إلى الأهل من هنا'}
           </p>
         </div>
         <button
@@ -79,13 +81,13 @@ export const AnnouncementsManager: React.FC = () => {
       </div>
 
       {message && (
-        <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
           {error}
         </div>
       )}
@@ -99,8 +101,8 @@ export const AnnouncementsManager: React.FC = () => {
           </h2>
           <form onSubmit={handleCreateAnnouncement} className="space-y-3 text-xs">
             <div>
-              <label className="block font-bold text-neutral-700 mb-1">عنوان الإعلان *</label>
-              <input
+              <label className="block font-bold text-neutral-700 mb-1" htmlFor="AnnouncementsManager-field-1">عنوان الإعلان *</label>
+              <input id="AnnouncementsManager-field-1"
                 type="text"
                 required
                 placeholder="تنويه بشأن الإجازة الرسمية، يوم الأنشطة، التطعيمات..."
@@ -111,13 +113,13 @@ export const AnnouncementsManager: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-neutral-700 mb-1">الجمهور المستهدف *</label>
-              <select
+              <label className="block font-bold text-neutral-700 mb-1" htmlFor="AnnouncementsManager-field-2">الجمهور المستهدف *</label>
+              <select id="AnnouncementsManager-field-2"
                 value={newAnn.classroomId}
                 onChange={(e) => setNewAnn({ ...newAnn, classroomId: e.target.value })}
                 className="w-full px-3 py-2 border border-neutral-300 rounded-xl bg-white"
               >
-                <option value="">إعلان عام لجميع الفصول وأولياء الأمور بالحضانة</option>
+                {!isTeacher && <option value="">إعلان عام لجميع الفصول وأولياء الأمور بالحضانة</option>}
                 {classrooms.map((c) => (
                   <option key={c.id} value={c.id}>
                     مخصص لفصل: {c.name}
@@ -127,8 +129,8 @@ export const AnnouncementsManager: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-neutral-700 mb-1">نص وتفاصيل الإعلان *</label>
-              <textarea
+              <label className="block font-bold text-neutral-700 mb-1" htmlFor="AnnouncementsManager-field-3">نص وتفاصيل الإعلان *</label>
+              <textarea id="AnnouncementsManager-field-3"
                 required
                 rows={3}
                 placeholder="اكتب تفاصيل الإعلان هنا بوضوح..."
@@ -167,17 +169,17 @@ export const AnnouncementsManager: React.FC = () => {
           </div>
         ) : (
           announcements.map((ann) => (
-            <div key={ann.id} className="bg-white rounded-xl border border-neutral-200 p-4 shadow-xs text-right">
+            <div key={ann.id} className="bg-white rounded-xl border border-neutral-200 p-4 shadow-xs text-start">
               <div className="flex items-start justify-between gap-3 mb-2">
                 <div>
                   <h3 className="font-bold text-sm text-neutral-900">{ann.title}</h3>
-                  <div className="flex items-center gap-2 text-[11px] text-neutral-500 mt-1">
+                  <div className="flex items-center gap-2 text-[13px] text-neutral-500 mt-1">
                     <span>الكاتب: {ann.author_name}</span>
                     <span>·</span>
                     <span className="font-mono tabular-nums">{ann.created_at.slice(0, 16).replace('T', ' ')}</span>
                   </div>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-neutral-100 text-neutral-700 shrink-0">
+                <span className="text-[12px] px-2 py-0.5 rounded-md font-semibold bg-neutral-100 text-neutral-700 shrink-0">
                   {ann.classroom_name ? `فصل ${ann.classroom_name}` : 'إعلان عام للحضانة'}
                 </span>
               </div>

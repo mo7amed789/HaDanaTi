@@ -1,189 +1,55 @@
+import { DaylightIndicator, useDaylight } from '../common/DaylightTheme';
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Baby, Shield, KeyRound, Mail, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Baby, ArrowLeft, Heart, BookOpen, Sun, Eye, EyeOff, Building2, Users, Sprout } from 'lucide-react';
+import { SkyScene } from '../common/SkyScene';
 
+const demos = [
+  { email: 'amal.parent@hadanaty.eg', role: 'ولي أمر', detail: 'لحظات طفلك، أولًا بأول', icon: Heart, color: 'peach' },
+  { email: 'amal.teacher@hadanaty.eg', role: 'معلمة', detail: 'يوم جميل يبدأ من فصلك', icon: BookOpen, color: 'sky' },
+  { email: 'amal.admin@hadanaty.eg', role: 'إدارة الحضانة', detail: 'كل تفاصيل حضانتك في مكان واحد', icon: Sprout, color: 'mint' },
+  { email: 'admin@hadanaty.eg', role: 'إدارة المنصة', detail: 'الحضانات والباقات والاشتراكات', icon: Building2, color: 'lavender' },
+  { email: 'zohour.admin@hadanaty.eg', role: 'حضانة الزهور', detail: 'استكشف الحضانة الثانية', icon: Users, color: 'cream' },
+];
 export const LoginView: React.FC = () => {
   const { login, demoLogin } = useAuth();
+  const daylight = useDaylight();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      await login(email, password);
-    } catch (err: any) {
-      setError(err.message || 'فشل تسجيل الدخول، يرجى التأكد من البيانات');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDemoClick = async (demoEmail: string) => {
-    setError('');
-    setLoading(true);
-    try {
-      await demoLogin(demoEmail);
-    } catch (err: any) {
-      setError(err.message || 'فشل الدخول بالحساب التجريبي');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const demoPresets = [
-    {
-      role: 'مدير المنصة (Platform Owner)',
-      email: 'admin@hadanaty.eg',
-      name: 'محمد جمال',
-      subtitle: 'إدارة الحضانات، الباقات، الاشتراكات وسعة الأطفال',
-      tagColor: 'text-purple-700 bg-purple-50 border-purple-200',
-    },
-    {
-      role: 'مديرة الحضانة (Nursery Admin)',
-      email: 'amal.admin@hadanaty.eg',
-      name: 'د. منى سعيد · حضانة الأمل',
-      subtitle: 'الفصول، الأطفال، المصروفات، الإيصالات، والإعلانات',
-      tagColor: 'text-teal-700 bg-teal-50 border-teal-200',
-    },
-    {
-      role: 'معلمة الفصل (Teacher)',
-      email: 'amal.teacher@hadanaty.eg',
-      name: 'أ. سارة أحمد · فصل الفراشات',
-      subtitle: 'حضور وانصراف، استلام بالهوية، التقارير والأنشطة',
-      tagColor: 'text-amber-700 bg-amber-50 border-amber-200',
-    },
-    {
-      role: 'ولي الأمر (Parent)',
-      email: 'amal.parent@hadanaty.eg',
-      name: 'م. أحمد خليل · والد الطفل يوسف',
-      subtitle: 'متابعة اليوميات، كشف المصروفات، وإشعارات الغياب',
-      tagColor: 'text-blue-700 bg-blue-50 border-blue-200',
-    },
-    {
-      role: 'مدير الحضانة المستقلة (Tenant 2 Admin)',
-      email: 'zohour.admin@hadanaty.eg',
-      name: 'أ. طارق عبد الرحمن · حضانة الزهور',
-      subtitle: 'إثبات العزل التام للمستأجرين بين الحضانات',
-      tagColor: 'text-neutral-700 bg-neutral-100 border-neutral-300',
-    },
-  ];
-
-  return (
-    <div className="min-h-screen bg-stone-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-teal-600 text-white shadow-md mb-4">
-          <Baby className="w-8 h-8" />
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
-          حضانتي
-        </h1>
-        <p className="mt-1 text-sm text-neutral-600">
-          نظام إدارة الحضانات السحابي متعدد المنشآت
-        </p>
-      </div>
-
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-xl">
-        {/* Instant Demo Switcher Card */}
-        <div className="bg-white py-6 px-4 shadow-sm sm:rounded-2xl sm:px-8 border border-neutral-200 mb-6">
-          <div className="flex items-center gap-2 mb-3">
-            <Shield className="w-4 h-4 text-teal-600" />
-            <h2 className="text-xs font-bold text-neutral-900 tracking-wide">
-              تسجيل دخول تجريبي فوري بنقرة واحدة (One-Click Demo Access)
-            </h2>
-          </div>
-          <p className="text-xs text-neutral-500 mb-4 leading-relaxed">
-            اختر أي دور من الأدوار التالية للدخول واستكشاف المنصة وصلاحياتها مباشرة:
-          </p>
-
-          <div className="grid grid-cols-1 gap-2.5">
-            {demoPresets.map((preset) => (
-              <button
-                key={preset.email}
-                type="button"
-                disabled={loading}
-                onClick={() => handleDemoClick(preset.email)}
-                className="w-full text-right p-3 rounded-xl border border-neutral-200 hover:border-teal-400 hover:bg-teal-50/30 transition-all flex items-center justify-between group"
-              >
-                <div className="min-w-0 pr-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-neutral-900 group-hover:text-teal-800 transition-colors">
-                      {preset.role}
-                    </span>
-                    <span className="text-[11px] text-neutral-500 font-medium">({preset.name})</span>
-                  </div>
-                  <p className="text-[11px] text-neutral-500 mt-0.5 truncate">{preset.subtitle}</p>
-                </div>
-                <div className="w-7 h-7 rounded-lg bg-neutral-100 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center text-neutral-500 transition-colors shrink-0">
-                  <ArrowLeft className="w-4 h-4" />
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Regular Login Form */}
-        <div className="bg-white py-6 px-4 shadow-sm sm:rounded-2xl sm:px-8 border border-neutral-200">
-          <h2 className="text-xs font-bold text-neutral-700 mb-4 pb-2 border-b border-neutral-100">
-            أو تسجيل الدخول بالبريد الإلكتروني وكلمة المرور
-          </h2>
-
-          {error && (
-            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-neutral-700 mb-1">
-                البريد الإلكتروني
-              </label>
-              <div className="relative">
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="example@hadanaty.eg"
-                  className="w-full px-3 py-2 pr-9 border border-neutral-300 rounded-xl text-xs focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-hidden"
-                  dir="ltr"
-                />
-                <Mail className="w-4 h-4 text-neutral-400 absolute right-3 top-2.5 pointer-events-none" />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-neutral-700 mb-1">
-                كلمة المرور
-              </label>
-              <div className="relative">
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3 py-2 pr-9 border border-neutral-300 rounded-xl text-xs focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-hidden"
-                  dir="ltr"
-                />
-                <KeyRound className="w-4 h-4 text-neutral-400 absolute right-3 top-2.5 pointer-events-none" />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2"
-            >
-              {loading ? 'جاري التحقق...' : 'تسجيل الدخول'}
-            </button>
-          </form>
-        </div>
-      </div>
+  const [showDemo, setShowDemo] = useState(false);
+  async function signIn(action: () => Promise<void>) {
+    setLoading(true); setError('');
+    try { await action(); } catch (err) { setError(err instanceof Error ? err.message : 'تعذر تسجيل الدخول. حاول مرة أخرى.'); }
+    finally { setLoading(false); }
+  }
+  return <main className="login-page" dir="rtl">
+    <header className="login-header"><a href="#login-form" className="brand"><span className="brand-mark"><Baby /></span><span>حضانتي<small>بدايات صغيرة، حكايات جميلة</small></span></a><DaylightIndicator /></header>
+    <div className="login-layout">
+      <section className="login-story">
+        <span className="eyebrow"><DaylightIndicator /> {daylight.welcome}</span>
+        <h1>كل يوم صغير،<br /><span>خطوة كبيرة.</span></h1>
+        <p>نقرّبك من تفاصيل يوم طفلك، ونجعل إدارة الحضانة أسهل؛ لتبقى المساحة الأكبر للرعاية واللعب والتعلّم.</p>
+        <SkyScene className="login-art" />
+        <div className="story-features"><span><Heart size={18} /> متابعة باهتمام</span><span><BookOpen size={18} /> تعلّم ولحظات جميلة</span><span><Sprout size={18} /> تواصل يجمعنا</span></div>
+      </section>
+      <section className="login-card" aria-labelledby="login-heading">
+        <span className="icon-tile mint"><Sprout /></span>
+        <h2 id="login-heading">أهلًا بعودتك!</h2><p className="muted">مكانك هنا، وكل تفاصيل اليوم أقرب إليك.</p>
+        {error && <div className="form-error" role="alert">{error}</div>}
+        <form id="login-form" onSubmit={e => { e.preventDefault(); void signIn(() => login(email, password)); }} className="login-form" aria-busy={loading}>
+          <div><label htmlFor="login-email">البريد الإلكتروني</label><input id="login-email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" dir="ltr" /></div>
+          <div><label htmlFor="login-password">كلمة المرور</label><div className="password-field"><input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="أدخل كلمة المرور" dir="ltr" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} aria-pressed={showPassword}>{showPassword ? <EyeOff size={19} /> : <Eye size={19} />}</button></div></div>
+          <button className="primary-button" type="submit" disabled={loading}>{loading ? 'جارٍ تسجيل الدخول…' : 'دخول إلى حضانتي'}<ArrowLeft size={18} /></button>
+        </form>
+        <div className="login-divider"><span>تستكشف حضانتي لأول مرة؟</span></div>
+        <button className="secondary-button demo-toggle" onClick={() => setShowDemo(!showDemo)} aria-expanded={showDemo} aria-controls="demo-options">{showDemo ? 'إخفاء الحسابات التجريبية' : 'جرّب المنصة بحساب تجريبي'}<Users size={18} /></button>
+        {showDemo && <div id="demo-options" className="demo-options">{demos.map(({ email: demoEmail, role, detail, icon: Icon, color }) => <button key={demoEmail} disabled={loading} onClick={() => void signIn(() => demoLogin(demoEmail))}><span className={`icon-tile ${color}`}><Icon size={20} /></span><span><strong>{role}</strong><small>{detail}</small></span><ArrowLeft size={17} /></button>)}</div>}
+        <p className="login-footnote">للأهل والمعلمات وإدارة الحضانة، بكل اهتمام.</p>
+      </section>
     </div>
-  );
+    <footer className="login-footer">حضانتي <span>✳</span> نرعى التفاصيل، لتكبر الحكاية.</footer>
+  </main>;
 };

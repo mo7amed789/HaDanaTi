@@ -1,3 +1,4 @@
+import { WelcomeBanner } from '../common/NurseryArt';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { Child, Invoice, Announcement } from '../../types';
@@ -142,12 +143,13 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
   const totalRemaining = Math.max(0, totalBilled - totalPaid);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 parent-workspace">
+      <WelcomeBanner title={selectedChild ? `كل لحظة من يوم ${selectedChild.first_name} تهمّك` : 'قريبون من طفلك، معك كل يوم'} description="من أول صباح إلى وقت العودة؛ يومياته وأنشطته وأخباره، في مكان واحد." />
       {/* Top Banner and Child Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-extrabold text-neutral-900 tracking-tight">
-            بوابة ولي الأمر (Parent Portal)
+            {activeTab === 'parent_billing' ? 'المصروفات والإيصالات' : activeTab === 'parent_requests' ? 'الغياب وبيانات الطوارئ' : activeTab === 'parent_announcements' ? 'أخبار حضانتنا' : 'يوميات طفلي'}
           </h1>
           <p className="text-xs text-neutral-500 mt-0.5">
             متابعة يوميات الطفل، حضور وانصراف، المصروفات، وتقديم الإشعارات
@@ -176,17 +178,18 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
       </div>
 
       {message && (
-        <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
           {error}
         </div>
       )}
 
+      {loading && <div className="panel" role="status">جارٍ تحميل تفاصيل طفلك…</div>}
       {/* Selected Child Info Strip */}
       {selectedChild && (
         <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-xs flex flex-wrap items-center justify-between gap-4 text-xs">
@@ -198,15 +201,15 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
               <div className="font-bold text-neutral-900 text-sm">
                 {selectedChild.first_name} {selectedChild.last_name}
               </div>
-              <div className="text-neutral-500 text-[11px] mt-0.5">
-                فصل: <span className="font-semibold text-neutral-800">{selectedChild.classroom_name || 'غير محدد'}</span> · تاريخ الميلاد: <span className="font-mono tabular-nums">{selectedChild.date_of_birth}</span>
+              <div className="text-neutral-500 text-[13px] mt-0.5">
+                فصل: <span className="font-semibold text-neutral-800">{selectedChild.classroom_name || 'غير محدد'}</span> · تاريخ الميلاد: <span className="font-mono tabular-nums"><bdi dir="ltr">{selectedChild.date_of_birth}</bdi></span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-left font-mono">
+          <div className="flex items-center gap-4 text-end font-mono">
             <div>
-              <span className="text-[10px] text-neutral-400 block font-sans">المتبقي من الرسوم:</span>
+              <span className="text-[12px] text-neutral-400 block font-sans">المتبقي من الرسوم:</span>
               <span className={`text-sm font-bold tabular-nums ${totalRemaining > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
                 {(totalRemaining / 100).toLocaleString('en-US')} ج.م
               </span>
@@ -233,9 +236,9 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-neutral-900">{inv.title}</span>
-                        <span className="font-mono text-[11px] text-neutral-500">({inv.invoice_number})</span>
+                        <span className="font-mono text-[13px] text-neutral-500">({inv.invoice_number})</span>
                       </div>
-                      <div className="text-neutral-500 text-[11px] mt-1 flex items-center gap-2">
+                      <div className="text-neutral-500 text-[13px] mt-1 flex items-center gap-2">
                         <span>تاريخ الاستحقاق: <span className="font-mono tabular-nums">{inv.due_date}</span></span>
                         <span>·</span>
                         <span className={`font-semibold ${inv.status === 'paid' ? 'text-emerald-700' : inv.status === 'partial' ? 'text-blue-700' : 'text-amber-700'}`}>
@@ -245,13 +248,13 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                     </div>
 
                     <div className="flex items-center justify-between sm:justify-end gap-4">
-                      <div className="text-left font-mono">
+                      <div className="text-end font-mono">
                         <div className="text-neutral-900 font-bold tabular-nums">{inv.amountFormatted}</div>
                         {inv.paid_piastres > 0 && (
-                          <div className="text-[10px] text-emerald-700">مسدد: {inv.paidFormatted}</div>
+                          <div className="text-[12px] text-emerald-700">مسدد: {inv.paidFormatted}</div>
                         )}
                         {inv.remainingPiastres > 0 && (
-                          <div className="text-[10px] text-amber-700 font-bold">متبقي: {inv.remainingFormatted}</div>
+                          <div className="text-[12px] text-amber-700 font-bold">متبقي: {inv.remainingFormatted}</div>
                         )}
                       </div>
 
@@ -280,37 +283,37 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
               <Calendar className="w-4 h-4 text-teal-600" />
               <span>تقديم إشعار غياب مسبق</span>
             </h2>
-            <p className="text-[11px] text-neutral-500 mb-4">
+            <p className="text-[13px] text-neutral-500 mb-4">
               إخطار إدارة الحضانة ومسؤولي الفصل بمواعيد وسبب غياب الطفل
             </p>
 
             <form onSubmit={handleSubmitAbsence} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">من تاريخ *</label>
-                  <input
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="ParentPortal-field-1">من تاريخ *</label>
+                  <input id="ParentPortal-field-1"
                     type="date"
                     required
                     value={absenceForm.startDate}
                     onChange={(e) => setAbsenceForm({ ...absenceForm, startDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">إلى تاريخ *</label>
-                  <input
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="ParentPortal-field-2">إلى تاريخ *</label>
+                  <input id="ParentPortal-field-2"
                     type="date"
                     required
                     value={absenceForm.endDate}
                     onChange={(e) => setAbsenceForm({ ...absenceForm, endDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">سبب الغياب *</label>
-                <textarea
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="ParentPortal-field-3">سبب الغياب *</label>
+                <textarea id="ParentPortal-field-3"
                   rows={2}
                   required
                   placeholder="ظروف عائلية، وعكة صحية، سفر..."
@@ -335,14 +338,14 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
               <ShieldAlert className="w-4 h-4 text-amber-600" />
               <span>طلب تحديث جهة اتصال الطوارئ</span>
             </h2>
-            <p className="text-[11px] text-neutral-500 mb-4">
+            <p className="text-[13px] text-neutral-500 mb-4">
               يخضع التحديث لمراجعة واعتماد مديرة الحضانة قبل تفعيله في السجل
             </p>
 
             <form onSubmit={handleSubmitContactChange} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">اسم جهة الطوارئ الجديد *</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="ParentPortal-field-4">اسم جهة الطوارئ الجديد *</label>
+                <input id="ParentPortal-field-4"
                   type="text"
                   required
                   placeholder="مثال: د. حسام خليل (العم)"
@@ -353,21 +356,21 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">رقم هاتف الطوارئ الجديد *</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="ParentPortal-field-5">رقم هاتف الطوارئ الجديد *</label>
+                <input id="ParentPortal-field-5"
                   type="tel"
                   required
                   placeholder="010XXXXXXXX"
                   value={contactForm.emergencyContactPhone}
                   onChange={(e) => setContactForm({ ...contactForm, emergencyContactPhone: e.target.value })}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   dir="ltr"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">ملاحظة أو سبب التعديل</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="ParentPortal-field-6">ملاحظة أو سبب التعديل</label>
+                <input id="ParentPortal-field-6"
                   type="text"
                   placeholder="تغيير مكان السكن أو رقم الهاتف"
                   value={contactForm.notes}
@@ -397,10 +400,10 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
               <p className="text-center text-neutral-400 text-xs py-8">لا توجد إعلانات حالياً</p>
             ) : (
               announcements.map((ann) => (
-                <div key={ann.id} className="p-4 rounded-xl border border-neutral-200 mb-3 text-right">
+                <div key={ann.id} className="p-4 rounded-xl border border-neutral-200 mb-3 text-start">
                   <div className="flex items-center justify-between text-xs font-bold text-neutral-900 mb-1">
                     <span>{ann.title}</span>
-                    <span className="text-[10px] font-mono text-neutral-400">{ann.created_at.slice(0, 10)}</span>
+                    <span className="text-[12px] font-mono text-neutral-400">{ann.created_at.slice(0, 10)}</span>
                   </div>
                   <p className="text-xs text-neutral-600 leading-relaxed whitespace-pre-wrap">{ann.content}</p>
                 </div>
@@ -413,7 +416,7 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
         <div className="space-y-4">
           <div className="bg-white rounded-xl border border-neutral-200 p-5 shadow-xs">
             <h2 className="text-xs font-bold text-neutral-900 mb-3 pb-2 border-b border-neutral-100">
-              الخط الزمني اليومي والأنشطة (Daily Timeline)
+              حكاية اليوم، خطوة بخطوة
             </h2>
 
             {timeline.length === 0 ? (
@@ -421,14 +424,14 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
             ) : (
               <div className="space-y-4">
                 {timeline.map((item, idx) => (
-                  <div key={item.date || idx} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/40 text-right space-y-3">
+                  <div key={item.date || idx} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/40 text-start space-y-3">
                     {/* Date and attendance status */}
                     <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
                       <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-teal-600" />
-                        <span className="font-bold text-sm text-neutral-900 font-mono tabular-nums">{item.date}</span>
+                        <span className="font-bold text-sm text-neutral-900 font-mono tabular-nums"><bdi dir="ltr">{item.date}</bdi></span>
                       </div>
-                      <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                      <span className="text-[13px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                         {item.attendance_status === 'present' ? 'حضور بالفصل' : 'مسجل'}
                       </span>
                     </div>
@@ -437,15 +440,15 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                     {(item.check_in_time || item.check_out_time) && (
                       <div className="bg-white p-2.5 rounded-lg border border-neutral-100 text-xs flex flex-wrap items-center justify-between gap-3 font-mono">
                         <div>
-                          <span className="text-neutral-500 font-sans ml-1">حضور:</span>
+                          <span className="text-neutral-500 font-sans me-1">حضور:</span>
                           <span className="font-bold tabular-nums text-neutral-900">{item.check_in_time || '—'}</span>
                         </div>
                         {item.check_out_time && (
                           <div>
-                            <span className="text-neutral-500 font-sans ml-1">انصراف:</span>
+                            <span className="text-neutral-500 font-sans me-1">انصراف:</span>
                             <span className="font-bold tabular-nums text-neutral-900">{item.check_out_time}</span>
                             {item.pickup_person_name && (
-                              <span className="font-sans text-[11px] text-teal-800 mr-2">
+                              <span className="font-sans text-[13px] text-teal-800 ms-2">
                                 (استلمه: {item.pickup_person_name})
                               </span>
                             )}
@@ -462,7 +465,7 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                             <Activity className="w-3.5 h-3.5 text-teal-600" />
                             <span>تقرير المعلمة اليومي</span>
                           </span>
-                          <span className="text-[11px] font-medium text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md">
+                          <span className="text-[13px] font-medium text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md">
                             المزاج: {item.mood === 'happy' ? 'مبتهج 😊' : item.mood === 'calm' ? 'هادئ 😌' : 'متعب 😴'}
                           </span>
                         </div>
@@ -495,20 +498,20 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
 
                         {/* Individual Notes */}
                         {item.individual_notes && (
-                          <div className="bg-teal-50/50 p-2.5 rounded-lg border border-teal-100 text-teal-900 text-[11px] leading-relaxed">
+                          <div className="bg-teal-50/50 p-2.5 rounded-lg border border-teal-100 text-teal-900 text-[13px] leading-relaxed">
                             <span className="font-bold block mb-0.5">ملاحظة فردية خاصة لطفلك:</span>
                             {item.individual_notes}
                           </div>
                         )}
 
                         {item.teacher_name && (
-                          <div className="text-[10px] text-neutral-400 text-left pt-1">
+                          <div className="text-[12px] text-neutral-400 text-end pt-1">
                             نشر بواسطة: {item.teacher_name}
                           </div>
                         )}
                       </div>
                     ) : (
-                      <div className="text-[11px] text-neutral-400 italic">
+                      <div className="text-[13px] text-neutral-400 italic">
                         لم يتم نشر تقرير الأنشطة اليومي بعد لهذا اليوم
                       </div>
                     )}

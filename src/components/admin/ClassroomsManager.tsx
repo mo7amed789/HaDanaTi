@@ -1,3 +1,4 @@
+import { Modal } from '../common/Modal';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { Classroom } from '../../types';
@@ -109,13 +110,13 @@ export const ClassroomsManager: React.FC = () => {
       </div>
 
       {message && (
-        <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
           {error}
         </div>
       )}
@@ -129,7 +130,7 @@ export const ClassroomsManager: React.FC = () => {
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-bold text-sm text-neutral-900">{room.name}</h3>
-                  <span className="text-[11px] font-mono text-neutral-500">
+                  <span className="text-[13px] font-mono text-neutral-500">
                     {room.min_age_months}-{room.max_age_months} شهر
                   </span>
                 </div>
@@ -152,9 +153,9 @@ export const ClassroomsManager: React.FC = () => {
 
                 {/* Assigned Teachers */}
                 <div className="mt-4 pt-3 border-t border-neutral-100 text-xs">
-                  <span className="text-neutral-500 block text-[11px] mb-1">المعلمات المسؤولات:</span>
+                  <span className="text-neutral-500 block text-[13px] mb-1">المعلمات المسؤولات:</span>
                   <div className="text-neutral-800 font-medium">
-                    {room.assigned_teachers || <span className="text-amber-600 text-[11px]">لا توجد معلمة مسندة</span>}
+                    {room.assigned_teachers || <span className="text-amber-600 text-[13px]">لا توجد معلمة مسندة</span>}
                   </div>
                 </div>
               </div>
@@ -174,15 +175,15 @@ export const ClassroomsManager: React.FC = () => {
 
       {/* Modal: Create Classroom */}
       {showAddClassModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="إضافة فصل" onClose={() => setShowAddClassModal(false)}>
           <div className="bg-white rounded-2xl max-w-md w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <h3 className="font-bold text-base text-neutral-900 mb-4 pb-2 border-b border-neutral-100">
               إضافة فصل دراسي جديد
             </h3>
             <form onSubmit={handleCreateRoom} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">اسم الفصل *</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="ClassroomsManager-field-1">اسم الفصل *</label>
+                <input id="ClassroomsManager-field-1"
                   type="text"
                   required
                   placeholder="مثال: فصل العصافير (الرضع)"
@@ -193,39 +194,39 @@ export const ClassroomsManager: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">السعة الاستيعابية (الحد الأقصى للأطفال) *</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="ClassroomsManager-field-2">السعة الاستيعابية (الحد الأقصى للأطفال) *</label>
+                <input id="ClassroomsManager-field-2"
                   type="number"
                   required
                   min="1"
                   max="40"
                   value={newRoom.capacity}
                   onChange={(e) => setNewRoom({ ...newRoom, capacity: e.target.value })}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   dir="ltr"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-neutral-600 mb-1">السن الأدنى (بالأشهر)</label>
-                  <input
+                  <label className="block font-medium text-neutral-600 mb-1" htmlFor="ClassroomsManager-field-3">السن الأدنى (بالأشهر)</label>
+                  <input id="ClassroomsManager-field-3"
                     type="number"
                     min="1"
                     value={newRoom.minAgeMonths}
                     onChange={(e) => setNewRoom({ ...newRoom, minAgeMonths: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                     dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-neutral-600 mb-1">السن الأقصى (بالأشهر)</label>
-                  <input
+                  <label className="block font-medium text-neutral-600 mb-1" htmlFor="ClassroomsManager-field-4">السن الأقصى (بالأشهر)</label>
+                  <input id="ClassroomsManager-field-4"
                     type="number"
                     min="1"
                     value={newRoom.maxAgeMonths}
                     onChange={(e) => setNewRoom({ ...newRoom, maxAgeMonths: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                     dir="ltr"
                   />
                 </div>
@@ -248,20 +249,20 @@ export const ClassroomsManager: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Modal: Assign Teacher */}
       {selectedRoom && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="تعيين معلمة" onClose={() => setSelectedRoom(null)}>
           <div className="bg-white rounded-2xl max-w-md w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <h3 className="font-bold text-base text-neutral-900 mb-4 pb-2 border-b border-neutral-100">
               تعيين معلمة لفصل: {selectedRoom.name}
             </h3>
             <form onSubmit={handleAssignTeacher} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">اختر المعلمة *</label>
-                <select
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="ClassroomsManager-field-5">اختر المعلمة *</label>
+                <select id="ClassroomsManager-field-5"
                   required
                   value={selectedTeacherId}
                   onChange={(e) => setSelectedTeacherId(e.target.value)}
@@ -293,7 +294,7 @@ export const ClassroomsManager: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

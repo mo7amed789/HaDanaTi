@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { DaylightTheme } from './components/common/DaylightTheme';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
 import { LoginView } from './components/auth/LoginView';
@@ -11,6 +12,7 @@ import { AnnouncementsManager } from './components/admin/AnnouncementsManager';
 import { ParentRequestsManager } from './components/admin/ParentRequestsManager';
 import { TeacherWorkspace } from './components/teacher/TeacherWorkspace';
 import { ParentPortal } from './components/parent/ParentPortal';
+import { AmbientNurseryArt } from './components/common/AmbientNurseryArt';
 
 const AppContent: React.FC = () => {
   const { user, loading } = useAuth();
@@ -49,12 +51,12 @@ const AppContent: React.FC = () => {
   const role = user.activeMembership?.role;
 
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col font-sans" dir="rtl">
+    <div className="app-shell font-sans" dir="rtl">
       {/* Top Navbar */}
       <Navbar currentTab={currentTab} onTabChange={setCurrentTab} />
 
       {/* Main Viewport Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main id="main-content" tabIndex={-1} className="app-main" key={`${user.id}-${user.activeMembership?.id || 'platform'}`}>
         {isPlatformOwner ? (
           <PlatformOwnerDashboard activeSubTab={currentTab} />
         ) : role === 'admin' ? (
@@ -72,7 +74,7 @@ const AppContent: React.FC = () => {
             )}
           </>
         ) : role === 'teacher' ? (
-          <TeacherWorkspace activeTab={currentTab} />
+          currentTab === 'teacher_announcements' ? <AnnouncementsManager /> : <TeacherWorkspace activeTab={currentTab} />
         ) : role === 'parent' ? (
           <ParentPortal activeTab={currentTab} />
         ) : (
@@ -83,11 +85,9 @@ const AppContent: React.FC = () => {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="border-t border-neutral-200 bg-white py-4 text-center text-[11px] text-neutral-500 no-print">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>نظام حضانتي (Hadanaty) · منصة إدارة الحضانات السحابية</span>
-          <span className="font-mono tabular-nums text-neutral-400">التوقيت: بتوقيت القاهرة (Africa/Cairo) · العملة: ج.م</span>
-        </div>
+      <footer className="app-footer no-print">
+          <span>حضانتي · معًا، نرعى التفاصيل الصغيرة</span>
+          <span>بتوقيت القاهرة · جميع المبالغ بالجنيه المصري</span>
       </footer>
     </div>
   );
@@ -95,8 +95,8 @@ const AppContent: React.FC = () => {
 
 export default function App() {
   return (
-    <AuthProvider>
+    <DaylightTheme><AuthProvider><AmbientNurseryArt />
       <AppContent />
-    </AuthProvider>
+    </AuthProvider></DaylightTheme>
   );
 }

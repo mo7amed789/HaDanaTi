@@ -1,3 +1,4 @@
+import { Modal } from '../common/Modal';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { Invoice, Child } from '../../types';
@@ -152,13 +153,13 @@ export const BillingManager: React.FC = () => {
       </div>
 
       {message && (
-        <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
           {error}
         </div>
       )}
@@ -170,7 +171,7 @@ export const BillingManager: React.FC = () => {
           <div className="text-2xl font-extrabold text-neutral-900 font-mono tabular-nums">
             {(totalInvoicedPiastres / 100).toLocaleString('en-US')} <span className="text-xs font-normal">ج.م</span>
           </div>
-          <span className="text-[11px] text-neutral-400 mt-1 block">لجميع الأطفال المقيدين</span>
+          <span className="text-[13px] text-neutral-400 mt-1 block">لجميع الأطفال المقيدين</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-xs">
@@ -178,7 +179,7 @@ export const BillingManager: React.FC = () => {
           <div className="text-2xl font-extrabold text-emerald-700 font-mono tabular-nums">
             {(totalPaidPiastres / 100).toLocaleString('en-US')} <span className="text-xs font-normal">ج.م</span>
           </div>
-          <span className="text-[11px] text-emerald-600 mt-1 block">سداد مثبت بالإيصالات</span>
+          <span className="text-[13px] text-emerald-600 mt-1 block">سداد مثبت بالإيصالات</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-xs">
@@ -186,7 +187,7 @@ export const BillingManager: React.FC = () => {
           <div className="text-2xl font-extrabold text-amber-700 font-mono tabular-nums">
             {(totalOutstandingPiastres / 100).toLocaleString('en-US')} <span className="text-xs font-normal">ج.م</span>
           </div>
-          <span className="text-[11px] text-amber-600 mt-1 block">مستحقات واجبة التحصيل</span>
+          <span className="text-[13px] text-amber-600 mt-1 block">مستحقات واجبة التحصيل</span>
         </div>
       </div>
 
@@ -214,7 +215,7 @@ export const BillingManager: React.FC = () => {
       <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-xs">
         <div className="p-4 border-b border-neutral-100 flex items-center justify-between">
           <h2 className="text-xs font-bold text-neutral-900">سجل الفواتير والمتحصلات</h2>
-          <span className="text-[11px] text-neutral-500">{filteredInvoices.length} فاتورة</span>
+          <span className="text-[13px] text-neutral-500">{filteredInvoices.length} فاتورة</span>
         </div>
 
         {loading ? (
@@ -223,46 +224,46 @@ export const BillingManager: React.FC = () => {
           <div className="p-8 text-center text-xs text-neutral-400">لا توجد فواتير تطابق هذا التصنيف</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
+            <table className="mobile-records w-full text-start text-xs">
               <thead className="bg-neutral-50 text-neutral-600 border-b border-neutral-200">
                 <tr>
-                  <th className="py-3 px-4 font-bold">رقم الفاتورة</th>
-                  <th className="py-3 px-4 font-bold">اسم الطفل والفصل</th>
-                  <th className="py-3 px-4 font-bold">الوصف</th>
-                  <th className="py-3 px-4 font-bold">القيمة الإجمالية</th>
-                  <th className="py-3 px-4 font-bold">المسدد</th>
-                  <th className="py-3 px-4 font-bold">المتبقي</th>
-                  <th className="py-3 px-4 font-bold">الحالة</th>
-                  <th className="py-3 px-4 font-bold text-left">الإجراءات</th>
+                  <th scope="col" className="py-3 px-4 font-bold">رقم الفاتورة</th>
+                  <th scope="col" className="py-3 px-4 font-bold">اسم الطفل والفصل</th>
+                  <th scope="col" className="py-3 px-4 font-bold">الوصف</th>
+                  <th scope="col" className="py-3 px-4 font-bold">القيمة الإجمالية</th>
+                  <th scope="col" className="py-3 px-4 font-bold">المسدد</th>
+                  <th scope="col" className="py-3 px-4 font-bold">المتبقي</th>
+                  <th scope="col" className="py-3 px-4 font-bold">الحالة</th>
+                  <th scope="col" className="py-3 px-4 font-bold text-end">الإجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 text-neutral-700">
                 {filteredInvoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-neutral-50/50">
-                    <td className="py-3 px-4 font-mono font-bold text-neutral-900">
+                    <td data-label="رقم الفاتورة" className="py-3 px-4 font-mono font-bold text-neutral-900"><div className="record-value">
                       {inv.invoice_number}
-                    </td>
-                    <td className="py-3 px-4">
+                    </div></td>
+                    <td data-label="اسم الطفل والفصل" className="py-3 px-4"><div className="record-value">
                       <div className="font-bold text-neutral-900">
                         {inv.first_name} {inv.last_name}
                       </div>
-                      <div className="text-[10px] text-neutral-500">{inv.classroom_name || 'بدون فصل'}</div>
-                    </td>
-                    <td className="py-3 px-4 text-neutral-600 max-w-xs truncate" title={inv.title}>
+                      <div className="text-[12px] text-neutral-500">{inv.classroom_name || 'بدون فصل'}</div>
+                    </div></td>
+                    <td data-label="الوصف" className="py-3 px-4 text-neutral-600 max-w-xs truncate" title={inv.title}><div className="record-value">
                       {inv.title}
-                    </td>
-                    <td className="py-3 px-4 font-mono tabular-nums font-semibold text-neutral-900">
+                    </div></td>
+                    <td data-label="القيمة الإجمالية" className="py-3 px-4 font-mono tabular-nums font-semibold text-neutral-900"><div className="record-value">
                       {inv.amountFormatted}
-                    </td>
-                    <td className="py-3 px-4 font-mono tabular-nums text-emerald-700 font-medium">
+                    </div></td>
+                    <td data-label="المسدد" className="py-3 px-4 font-mono tabular-nums text-emerald-700 font-medium"><div className="record-value">
                       {inv.paidFormatted}
-                    </td>
-                    <td className="py-3 px-4 font-mono tabular-nums font-bold text-amber-700">
+                    </div></td>
+                    <td data-label="المتبقي" className="py-3 px-4 font-mono tabular-nums font-bold text-amber-700"><div className="record-value">
                       {inv.remainingFormatted}
-                    </td>
-                    <td className="py-3 px-4">
+                    </div></td>
+                    <td data-label="الحالة" className="py-3 px-4"><div className="record-value">
                       <span
-                        className={`inline-flex items-center gap-1 font-semibold text-[11px] ${
+                        className={`inline-flex items-center gap-1 font-semibold text-[13px] ${
                           inv.status === 'paid'
                             ? 'text-emerald-700'
                             : inv.status === 'partial'
@@ -283,8 +284,8 @@ export const BillingManager: React.FC = () => {
                           ? 'مسددة جزئياً'
                           : 'غير مسددة'}
                       </span>
-                    </td>
-                    <td className="py-3 px-4 text-left">
+                    </div></td>
+                    <td data-label="الإجراءات" className="py-3 px-4 text-end"><div className="record-value">
                       <div className="inline-flex items-center gap-2">
                         {inv.status !== 'paid' && (
                           <button
@@ -315,7 +316,7 @@ export const BillingManager: React.FC = () => {
                           </button>
                         )}
                       </div>
-                    </td>
+                    </div></td>
                   </tr>
                 ))}
               </tbody>
@@ -326,15 +327,15 @@ export const BillingManager: React.FC = () => {
 
       {/* Modal: Issue Invoice */}
       {showInvoiceModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="إصدار فاتورة" onClose={() => setShowInvoiceModal(false)}>
           <div className="bg-white rounded-2xl max-w-md w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <h3 className="font-bold text-base text-neutral-900 mb-4 pb-2 border-b border-neutral-100">
               إصدار فاتورة رسوم جديدة لطفل
             </h3>
             <form onSubmit={handleCreateInvoice} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">الطفل المعني *</label>
-                <select
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="BillingManager-field-1">الطفل المعني *</label>
+                <select id="BillingManager-field-1"
                   required
                   value={invoiceForm.childId}
                   onChange={(e) => setInvoiceForm({ ...invoiceForm, childId: e.target.value })}
@@ -350,8 +351,8 @@ export const BillingManager: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">بند الرسوم / الوصف *</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="BillingManager-field-2">بند الرسوم / الوصف *</label>
+                <input id="BillingManager-field-2"
                   type="text"
                   required
                   placeholder="مصروفات شهر نوفمبر، رحلة مدرسية، زي موحد..."
@@ -363,26 +364,26 @@ export const BillingManager: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">المبلغ (جنيه مصري) *</label>
-                  <input
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="BillingManager-field-3">المبلغ (جنيه مصري) *</label>
+                  <input id="BillingManager-field-3"
                     type="number"
                     required
                     min="1"
                     step="0.01"
                     value={invoiceForm.amountEgp}
                     onChange={(e) => setInvoiceForm({ ...invoiceForm, amountEgp: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                     dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">تاريخ الاستحقاق *</label>
-                  <input
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="BillingManager-field-4">تاريخ الاستحقاق *</label>
+                  <input id="BillingManager-field-4"
                     type="date"
                     required
                     value={invoiceForm.dueDate}
                     onChange={(e) => setInvoiceForm({ ...invoiceForm, dueDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   />
                 </div>
               </div>
@@ -404,12 +405,12 @@ export const BillingManager: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Modal: Record Payment */}
       {selectedInvoiceForPay && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="تسجيل سداد" onClose={() => setSelectedInvoiceForPay(null)}>
           <div className="bg-white rounded-2xl max-w-md w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <h3 className="font-bold text-base text-neutral-900 mb-2">
               تسجيل سداد يدوي للفاتورة {selectedInvoiceForPay.invoice_number}
@@ -420,8 +421,8 @@ export const BillingManager: React.FC = () => {
 
             <form onSubmit={handleRecordPayment} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">المبلغ المحصل (جنيه مصري) *</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="BillingManager-field-5">المبلغ المحصل (جنيه مصري) *</label>
+                <input id="BillingManager-field-5"
                   type="number"
                   required
                   min="1"
@@ -429,17 +430,17 @@ export const BillingManager: React.FC = () => {
                   step="0.01"
                   value={paymentForm.amountEgp}
                   onChange={(e) => setPaymentForm({ ...paymentForm, amountEgp: e.target.value })}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   dir="ltr"
                 />
-                <span className="text-[11px] text-neutral-400 mt-0.5 block">
+                <span className="text-[13px] text-neutral-400 mt-0.5 block">
                   يمكن تسجيل سداد جزئي أو كامل حتى أقصى مبلغ متبقي ({selectedInvoiceForPay.remainingFormatted})
                 </span>
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">طريقة السداد *</label>
-                <select
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="BillingManager-field-6">طريقة السداد *</label>
+                <select id="BillingManager-field-6"
                   value={paymentForm.paymentMethod}
                   onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
                   className="w-full px-3 py-2 border border-neutral-300 rounded-xl bg-white"
@@ -452,13 +453,13 @@ export const BillingManager: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">رقم المعاملة / المرجع (Reference No)</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="BillingManager-field-7">رقم المعاملة / المرجع (Reference No)</label>
+                <input id="BillingManager-field-7"
                   type="text"
                   placeholder="مثال: CASH-0021 أو رقم معاملة انستاباي"
                   value={paymentForm.referenceNo}
                   onChange={(e) => setPaymentForm({ ...paymentForm, referenceNo: e.target.value })}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   dir="ltr"
                 />
               </div>
@@ -480,7 +481,7 @@ export const BillingManager: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Printable Receipt Modal */}

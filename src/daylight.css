@@ -1,0 +1,137 @@
+/* Solar-driven palettes. Sunrise, solar noon and sunset are calculated for Cairo. */
+:root {
+  --day-surface: #fffefa;
+  --day-field: #fff;
+  --day-soft: #f5f6f0;
+  --day-hero: #edf2e5;
+  --day-hero-border: #e0e8d6;
+  --day-hero-text: #53664f;
+  --day-primary: #376348;
+  --day-primary-hover: #284e36;
+  --day-accent: #376348;
+  --day-note: #f8f1e3;
+  --day-active: #e4eedc;
+  --day-focus: #376348;
+}
+:root[data-daylight='morning'] {
+  --cream: #fff5e8;
+  --day-surface: #fffcf6;
+  --day-field: #fffefb;
+  --day-soft: #fbf0de;
+  --day-hero: #f9e8cc;
+  --day-hero-border: #e8d4b1;
+  --day-hero-text: #695335;
+  --day-primary: #805432;
+  --day-primary-hover: #684127;
+  --day-accent: #805432;
+  --day-note: #f8e8d5;
+  --day-active: #f5e4cb;
+  --day-focus: #805432;
+  --ink: #40382c; --muted: #706350; --line: #e9decc;
+  --mint: #e5ecd9; --sky: #e7eff7; --peach: #f9e1c9; --lavender: #f0e6ed;
+  --color-stone-50: #fff5e8; --color-neutral-50: #fff8ed; --color-neutral-100: #f6efdf;
+  --color-neutral-200: #e9decc; --color-neutral-900: #40382c;
+}
+:root[data-daylight='afternoon'] {
+  --cream: #f2f8f6; --day-surface: #fcfffd; --day-field: #fff;
+  --day-soft: #eef5f2; --day-hero: #e5f1e9; --day-hero-border: #d0e3d7;
+  --day-note: #edf2fa; --day-active: #dceee3;
+  --line: #dce6df; --mint: #dceddf; --sky: #dfedf9;
+  --color-stone-50: #f2f8f6; --color-neutral-50: #f2f8f5; --color-neutral-200: #dce6df;
+}
+:root[data-daylight='evening'] {
+  --cream: #202737; --ink: #f0eee7; --muted: #bec8cf; --line: #465064;
+  --day-surface: #2a3345; --day-field: #242d3e; --day-soft: #333e51;
+  --day-hero: #35374e; --day-hero-border: #50516a; --day-hero-text: #d0cddd;
+  --day-primary: #416b59; --day-primary-hover: #355949; --day-accent: #b6d9c3;
+  --day-note: #3c3544; --day-active: #3d4d51; --day-focus: #e5d49b;
+  --green: #b6d9c3; --mint: #364b45; --sky: #35475b; --peach: #52423d; --lavender: #484158;
+  --color-stone-50: #202737;
+  --color-neutral-50: #242d3e; --color-neutral-100: #333e51; --color-neutral-200: #465064;
+  --color-neutral-300: #7d8b9c; --color-neutral-400: #b8c3ce; --color-neutral-500: #bec8cf;
+  --color-neutral-600: #c7d0d7; --color-neutral-700: #d8dee2; --color-neutral-800: #e7e9e7; --color-neutral-900: #f0eee7;
+  --color-teal-50: #2e423e; --color-teal-100: #3d514b; --color-teal-200: #597367; --color-teal-300: #7ba38d;
+  --color-teal-500: #9bc2aa; --color-teal-600: #a9d1b6; --color-teal-700: #b6d9c3; --color-teal-800: #c5e3ce; --color-teal-900: #d9efdc;
+  --color-emerald-50: #293f39; --color-emerald-100: #324d42; --color-emerald-200: #53765f;
+  --color-emerald-600: #a4d2b5; --color-emerald-700: #b3dfc1; --color-emerald-800: #c5e7d0;
+  --color-amber-50: #463c2f; --color-amber-100: #514332; --color-amber-200: #7e6640;
+  --color-amber-600: #ebc78f; --color-amber-700: #f0d09e; --color-amber-800: #f3d9b3; --color-amber-900: #f7e4c8;
+  --color-rose-50: #482f3b; --color-rose-100: #543745; --color-rose-200: #795365;
+  --color-rose-500: #eda5b4; --color-rose-600: #f1afbd; --color-rose-700: #f5bfcb; --color-rose-800: #f7d0d8;
+  --color-blue-50: #303f56; --color-blue-100: #364960; --color-blue-200: #577195;
+  --color-blue-600: #a8c9ef; --color-blue-700: #b4d1f4; --color-blue-800: #c4ddf7;
+  --color-purple-50: #41374f; --color-purple-100: #4b405c; --color-purple-200: #776388;
+  --color-purple-600: #d4bde8; --color-purple-700: #dec9ee;
+}
+html, body, .app-shell { background-color: var(--cream); color: var(--ink); }
+.app-sidebar, .app-topbar, .login-card, .panel, .secondary-button, .membership-menu,
+.login-form input, .mobile-navigation .nav-link, .app-main .bg-white.border,
+.bg-white { background-color: var(--day-surface); }
+.login-form input, input, textarea, select { color: var(--ink); }
+.login-form input { background-color: var(--day-field); border-color: var(--color-neutral-300); }
+.primary-button, .brand-mark { background-color: var(--day-primary); color: #fff; border-color: var(--day-primary); }
+.primary-button:hover { background-color: var(--day-primary-hover); }
+.login-story h1 span, .text-button { color: var(--day-accent); }
+.welcome-banner { background: var(--day-hero); border-color: var(--day-hero-border); }
+.welcome-banner p { color: var(--day-hero-text); }
+.welcome-banner .eyebrow { color: var(--day-hero-text); }
+.sidebar-note { background: var(--day-note); }
+.sidebar-note p, .nav-link, .eyebrow, .story-features { color: var(--muted); }
+.nav-link.active, .mobile-navigation .nav-link.active, .role-badge { background-color: var(--day-active); color: var(--ink); }
+.nav-link:hover, .secondary-button:hover, .demo-options > button:hover, .quick-action:hover { background-color: var(--day-soft); }
+.secondary-button, .quick-action { border-color: var(--line); }
+.app-main table th { background: var(--day-soft); color: var(--ink); }
+.app-main table td { border-color: var(--line); }
+.app-main table tbody tr:hover { background: var(--day-soft); }
+.app-main .mobile-records tbody tr { background: var(--day-surface); }
+.parent-workspace > .bg-white.flex { background: var(--day-hero); border-color: var(--day-hero-border); }
+.daylight-indicator { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: var(--day-accent); white-space: nowrap; }
+.daylight-indicator svg { color: inherit; }
+.daylight-indicator time { font-variant-numeric: tabular-nums; padding-inline-start: 7px; border-inline-start: 1px solid var(--line); }
+.sky-scene { overflow: visible; }
+.weather-card { background: color-mix(in srgb, var(--day-surface) 70%, transparent); border-color: var(--day-hero-border); }
+@media (max-width: 767px) {
+  .sky-scene.login-art { display: block; width: 200px; margin: 0 auto; }
+}
+@media (max-width: 479px) {
+  .welcome-banner:has(.sky-scene) { position: relative; }
+  .welcome-banner .welcome-copy { position: relative; z-index: 1; }
+  .sky-scene.welcome-art { display: block; width: 90px; align-self: flex-start; margin-inline-start: -8px; }
+  .welcome-banner:has(.sky-scene) { flex-wrap: wrap; }
+  .welcome-banner:has(.sky-scene) .welcome-copy { flex-basis: 100%; }
+  .welcome-banner:has(.sky-scene) .sky-scene { margin: -4px auto -12px; width: 130px; }
+}
+:focus-visible { outline-color: var(--day-focus) !important; }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+[data-daylight='evening'] .mint, [data-daylight='evening'] .sky,
+[data-daylight='evening'] .peach, [data-daylight='evening'] .lavender,
+[data-daylight='evening'] .cream { color: var(--ink); }
+[data-daylight='evening'] .cream { background: #514a39; }
+[data-daylight='evening'] .profile-avatar { color: #e3d6ef; }
+[data-daylight='evening'] .stat-card > small,
+[data-daylight='evening'] .mobile-records td::before { color: var(--muted); }
+[data-daylight='evening'] .form-error { background: #482f3b; border-color: #795365; color: #f5bfcb; }
+[data-daylight='evening'] .bg-teal-600 { background-color: var(--day-primary); }
+[data-daylight='evening'] .hover\:bg-teal-700:hover { background-color: var(--day-primary-hover); }
+[data-daylight='evening'] .bg-amber-600 { background-color: #805a27; }
+[data-daylight='evening'] .hover\:bg-amber-700:hover { background-color: #6d4a21; }
+[data-daylight='evening'] .bg-rose-600 { background-color: #994157; }
+[data-daylight='evening'] .bg-emerald-600 { background-color: #35684a; }
+[data-daylight='evening'] .text-white { color: #fff; }
+[data-daylight='evening'] .bg-white\/95, [data-daylight='evening'] .bg-white\/70 { background: var(--day-surface); }
+[data-daylight='evening'] .empty-state svg { color: var(--day-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  body, .app-shell, .app-sidebar, .app-topbar, .welcome-banner, .login-card, .panel, .stat-card, .sidebar-note {
+    transition: background-color 1.2s ease, border-color 1.2s ease, color .6s ease;
+  }
+}
+@media (max-width: 479px) {
+  .login-header > .daylight-indicator { font-size: 11px; }
+  .login-header { flex-wrap: wrap; }
+  .login-story .eyebrow { flex-wrap: wrap; }
+}
+@media print {
+  :root[data-daylight] { color-scheme: light; --ink: #26382d; --muted: #526054; --line: #ddd; --day-surface: #fff; --day-soft: #f5f5f5; --color-neutral-900: #26382d; --color-neutral-800: #303d34; --color-neutral-700: #3e4b41; --color-neutral-600: #526054; --color-neutral-500: #626e63; --color-neutral-400: #697469; --color-neutral-50: #fafafa; }
+  .daylight-indicator { display: none; }
+  .nursery-dialog, .nursery-dialog * { color: #26382d !important; box-shadow: none !important; }
+}

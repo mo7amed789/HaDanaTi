@@ -1,3 +1,4 @@
+import { Modal } from './Modal';
 import React, { useEffect, useState } from 'react';
 import type { Receipt } from '../../types';
 import { apiFetch } from '../../services/api';
@@ -26,7 +27,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ nurseryId, receiptNu
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <Modal label="إيصال سداد الرسوم" onClose={() => onClose()}>
       <div className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 sm:p-8 text-neutral-900 border border-neutral-200">
         <div className="flex items-center justify-between pb-4 border-b border-neutral-100 no-print">
           <div className="flex items-center gap-2">
@@ -41,7 +42,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ nurseryId, receiptNu
               <Printer className="w-3.5 h-3.5" />
               <span>طباعة</span>
             </button>
-            <button
+            <buttonaria-label="إغلاق"
               onClick={onClose}
               className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
             >
@@ -55,7 +56,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ nurseryId, receiptNu
         ) : error || !receipt ? (
           <div className="py-8 text-center text-sm text-rose-600">{error || 'لم يتم العثور على الإيصال'}</div>
         ) : (
-          <div className="mt-4 space-y-5 text-right font-sans">
+          <div className="mt-4 space-y-5 text-start font-sans">
             {/* Nursery Header */}
             <div className="text-center pb-4 border-b border-neutral-100">
               <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-teal-50 text-teal-700 mb-2">
@@ -76,11 +77,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ nurseryId, receiptNu
             {/* Receipt Identification */}
             <div className="bg-neutral-50 p-3.5 rounded-xl flex items-center justify-between text-xs">
               <div>
-                <span className="text-neutral-500 block text-[11px]">رقم الإيصال الرسمي:</span>
+                <span className="text-neutral-500 block text-[13px]">رقم الإيصال الرسمي:</span>
                 <span className="font-bold font-mono text-neutral-900 text-sm tracking-wider">{receipt.receipt_number}</span>
               </div>
-              <div className="text-left">
-                <span className="text-neutral-500 block text-[11px]">تاريخ السداد:</span>
+              <div className="text-end">
+                <span className="text-neutral-500 block text-[13px]">تاريخ السداد:</span>
                 <span className="font-medium font-mono tabular-nums text-neutral-800">{receipt.payment_date}</span>
               </div>
             </div>
@@ -134,18 +135,18 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ nurseryId, receiptNu
             </div>
 
             {/* Footer Sign-off */}
-            <div className="pt-2 flex items-center justify-between text-[11px] text-neutral-500">
+            <div className="pt-2 flex items-center justify-between text-[13px] text-neutral-500">
               <div>
                 <span>الموظف المسؤول: </span>
                 <span className="font-medium text-neutral-800">{receipt.recorded_by_user_name}</span>
               </div>
-              <div className="font-mono text-[10px] text-neutral-400">
+              <div className="font-mono text-[12px] text-neutral-400">
                 حضانتي · نظام محاسبي معتمد
               </div>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </Modal>
   );
 };

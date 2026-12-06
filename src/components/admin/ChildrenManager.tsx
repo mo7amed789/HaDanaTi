@@ -1,3 +1,4 @@
+import { Modal } from '../common/Modal';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { Child, Classroom, AuthorizedPickup } from '../../types';
@@ -170,13 +171,13 @@ export const ChildrenManager: React.FC = () => {
       </div>
 
       {message && (
-        <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
           {error}
         </div>
       )}
@@ -185,18 +186,20 @@ export const ChildrenManager: React.FC = () => {
       <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
         <div className="relative w-full sm:w-72">
           <input
+            aria-label="البحث باسم الطفل"
             type="text"
             placeholder="البحث باسم الطفل..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-3 py-2 pr-9 border border-neutral-300 rounded-xl outline-hidden focus:border-teal-500"
+            className="w-full px-3 py-2 ps-9 border border-neutral-300 rounded-xl outline-hidden focus:border-teal-500"
           />
-          <Search className="w-4 h-4 text-neutral-400 absolute right-3 top-2.5 pointer-events-none" />
+          <Search className="w-4 h-4 text-neutral-400 absolute start-3 top-2.5 pointer-events-none" />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <span className="text-neutral-500 whitespace-nowrap">تصفية حسب الفصل:</span>
           <select
+            aria-label="تصفية حسب الفصل"
             value={selectedClassroomId}
             onChange={(e) => setSelectedClassroomId(e.target.value)}
             className="px-3 py-2 border border-neutral-300 rounded-xl bg-white outline-hidden focus:border-teal-500"
@@ -215,7 +218,7 @@ export const ChildrenManager: React.FC = () => {
       <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-xs">
         <div className="p-4 border-b border-neutral-100 flex items-center justify-between">
           <h2 className="text-xs font-bold text-neutral-900">قائمة الأطفال المقيدين</h2>
-          <span className="text-[11px] text-neutral-500">{filteredChildren.length} طفل</span>
+          <span className="text-[13px] text-neutral-500">{filteredChildren.length} طفل</span>
         </div>
 
         {loading ? (
@@ -224,47 +227,47 @@ export const ChildrenManager: React.FC = () => {
           <div className="p-8 text-center text-xs text-neutral-400">لا يوجد أطفال يطابقون خيارات البحث</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
+            <table className="mobile-records w-full text-start text-xs">
               <thead className="bg-neutral-50 text-neutral-600 border-b border-neutral-200">
                 <tr>
-                  <th className="py-3 px-4 font-bold">اسم الطفل</th>
-                  <th className="py-3 px-4 font-bold">الفصل</th>
-                  <th className="py-3 px-4 font-bold">تاريخ الميلاد</th>
-                  <th className="py-3 px-4 font-bold">ولي الأمر المرتبط</th>
-                  <th className="py-3 px-4 font-bold">طوارئ / حساسيات</th>
-                  <th className="py-3 px-4 font-bold text-left">الملف الشخصي</th>
+                  <th scope="col" className="py-3 px-4 font-bold">اسم الطفل</th>
+                  <th scope="col" className="py-3 px-4 font-bold">الفصل</th>
+                  <th scope="col" className="py-3 px-4 font-bold">تاريخ الميلاد</th>
+                  <th scope="col" className="py-3 px-4 font-bold">ولي الأمر المرتبط</th>
+                  <th scope="col" className="py-3 px-4 font-bold">طوارئ / حساسيات</th>
+                  <th scope="col" className="py-3 px-4 font-bold text-end">الملف الشخصي</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 text-neutral-700">
                 {filteredChildren.map((c) => (
                   <tr key={c.id} className="hover:bg-neutral-50/50">
-                    <td className="py-3 px-4">
+                    <td data-label="اسم الطفل" className="py-3 px-4"><div className="record-value">
                       <div className="font-bold text-neutral-900">
                         {c.first_name} {c.last_name}
                       </div>
-                      <div className="text-[10px] text-neutral-500 mt-0.5">
+                      <div className="text-[12px] text-neutral-500 mt-0.5">
                         {c.gender === 'male' ? 'ولد' : 'بنت'} · قيد {c.enrollment_date}
                       </div>
-                    </td>
-                    <td className="py-3 px-4">
+                    </div></td>
+                    <td data-label="الفصل" className="py-3 px-4"><div className="record-value">
                       <span className="font-medium text-neutral-800">{c.classroom_name || 'غير مسند لفصل'}</span>
-                    </td>
-                    <td className="py-3 px-4 font-mono tabular-nums text-neutral-600">
-                      {c.date_of_birth}
-                    </td>
-                    <td className="py-3 px-4 text-neutral-700">
-                      {c.parents_names || <span className="text-amber-600 text-[11px]">غير مربوط بحساب</span>}
-                    </td>
-                    <td className="py-3 px-4">
+                    </div></td>
+                    <td data-label="تاريخ الميلاد" className="py-3 px-4 font-mono tabular-nums text-neutral-600"><div className="record-value">
+                      <bdi dir="ltr">{c.date_of_birth}</bdi>
+                    </div></td>
+                    <td data-label="ولي الأمر المرتبط" className="py-3 px-4 text-neutral-700"><div className="record-value">
+                      {c.parents_names || <span className="text-amber-600 text-[13px]">غير مربوط بحساب</span>}
+                    </div></td>
+                    <td data-label="طوارئ / حساسيات" className="py-3 px-4"><div className="record-value">
                       {c.allergies ? (
-                        <div className="text-[11px] text-rose-700 font-medium truncate max-w-xs" title={c.allergies}>
+                        <div className="text-[13px] text-rose-700 font-medium truncate max-w-xs" title={c.allergies}>
                           حساسية: {c.allergies}
                         </div>
                       ) : (
-                        <div className="text-[11px] text-neutral-400">لا توجد حساسية</div>
+                        <div className="text-[13px] text-neutral-400">لا توجد حساسية</div>
                       )}
-                    </td>
-                    <td className="py-3 px-4 text-left">
+                    </div></td>
+                    <td data-label="الملف الشخصي" className="py-3 px-4 text-end"><div className="record-value">
                       <button
                         onClick={() => handleOpenChildProfile(c)}
                         className="px-2.5 py-1.5 rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100 font-bold transition-colors inline-flex items-center gap-1"
@@ -272,7 +275,7 @@ export const ChildrenManager: React.FC = () => {
                         <Eye className="w-3.5 h-3.5" />
                         <span>عرض الملف</span>
                       </button>
-                    </td>
+                    </div></td>
                   </tr>
                 ))}
               </tbody>
@@ -283,7 +286,7 @@ export const ChildrenManager: React.FC = () => {
 
       {/* Modal: Add New Child */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="تسجيل طفل جديد" onClose={() => setShowAddModal(false)}>
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <h3 className="font-bold text-base text-neutral-900 mb-4 pb-2 border-b border-neutral-100">
               تسجيل وقيد طفل جديد بالحضانة
@@ -291,8 +294,8 @@ export const ChildrenManager: React.FC = () => {
             <form onSubmit={handleCreateChild} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">الاسم الأول *</label>
-                  <input
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="ChildrenManager-field-1">الاسم الأول *</label>
+                  <input id="ChildrenManager-field-1"
                     type="text"
                     required
                     placeholder="يوسف"
@@ -302,8 +305,8 @@ export const ChildrenManager: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">اسم العائلة *</label>
-                  <input
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="ChildrenManager-field-2">اسم العائلة *</label>
+                  <input id="ChildrenManager-field-2"
                     type="text"
                     required
                     placeholder="خليل"
@@ -316,18 +319,18 @@ export const ChildrenManager: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">تاريخ الميلاد *</label>
-                  <input
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="ChildrenManager-field-3">تاريخ الميلاد *</label>
+                  <input id="ChildrenManager-field-3"
                     type="date"
                     required
                     value={newChild.dateOfBirth}
                     onChange={(e) => setNewChild({ ...newChild, dateOfBirth: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-neutral-700 mb-1">النوع *</label>
-                  <select
+                  <label className="block font-bold text-neutral-700 mb-1" htmlFor="ChildrenManager-field-4">النوع *</label>
+                  <select id="ChildrenManager-field-4"
                     value={newChild.gender}
                     onChange={(e) => setNewChild({ ...newChild, gender: e.target.value as any })}
                     className="w-full px-3 py-2 border border-neutral-300 rounded-xl bg-white"
@@ -339,8 +342,8 @@ export const ChildrenManager: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">الفصل المخصص</label>
-                <select
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="ChildrenManager-field-5">الفصل المخصص</label>
+                <select id="ChildrenManager-field-5"
                   value={newChild.classroomId}
                   onChange={(e) => setNewChild({ ...newChild, classroomId: e.target.value })}
                   className="w-full px-3 py-2 border border-neutral-300 rounded-xl bg-white"
@@ -355,8 +358,8 @@ export const ChildrenManager: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">الحساسيات الغذائية أو الدوائية</label>
-                <input
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="ChildrenManager-field-6">الحساسيات الغذائية أو الدوائية</label>
+                <input id="ChildrenManager-field-6"
                   type="text"
                   placeholder="حساسية فول سوداني، فراولة، ألبان..."
                   value={newChild.allergies}
@@ -366,8 +369,8 @@ export const ChildrenManager: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-700 mb-1">ملاحظات طبية خاصة</label>
-                <textarea
+                <label className="block font-bold text-neutral-700 mb-1" htmlFor="ChildrenManager-field-7">ملاحظات طبية خاصة</label>
+                <textarea id="ChildrenManager-field-7"
                   rows={2}
                   placeholder="تعليمات خاصة، أدوية، مواعيد نوم..."
                   value={newChild.medicalNotes}
@@ -378,8 +381,8 @@ export const ChildrenManager: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-neutral-100">
                 <div>
-                  <label className="block font-medium text-neutral-600 mb-1">اسم جهة الطوارئ</label>
-                  <input
+                  <label className="block font-medium text-neutral-600 mb-1" htmlFor="ChildrenManager-field-8">اسم جهة الطوارئ</label>
+                  <input id="ChildrenManager-field-8"
                     type="text"
                     placeholder="الأب أو الأم"
                     value={newChild.emergencyContactName}
@@ -388,13 +391,13 @@ export const ChildrenManager: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-neutral-600 mb-1">هاتف الطوارئ</label>
-                  <input
+                  <label className="block font-medium text-neutral-600 mb-1" htmlFor="ChildrenManager-field-9">هاتف الطوارئ</label>
+                  <input id="ChildrenManager-field-9"
                     type="tel"
                     placeholder="01012345678"
                     value={newChild.emergencyContactPhone}
                     onChange={(e) => setNewChild({ ...newChild, emergencyContactPhone: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-left"
+                    className="w-full px-3 py-2 border border-neutral-300 rounded-xl font-mono text-end"
                     dir="ltr"
                   />
                 </div>
@@ -417,12 +420,12 @@ export const ChildrenManager: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Modal: Full Child Profile View with Pickups and Linked Parents */}
       {selectedChild && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4">
+        <Modal label="ملف الطفل" onClose={() => setSelectedChild(null)}>
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 text-neutral-900 shadow-xl border border-neutral-200">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
               <div className="flex items-center gap-2">
@@ -443,19 +446,19 @@ export const ChildrenManager: React.FC = () => {
               {/* Medical and Basic Details */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-neutral-50 border border-neutral-100">
                 <div>
-                  <span className="text-neutral-500 block text-[11px]">الفصل المقيد به:</span>
+                  <span className="text-neutral-500 block text-[13px]">الفصل المقيد به:</span>
                   <span className="font-bold text-neutral-900">{selectedChild.classroom_name || 'غير محدد'}</span>
                 </div>
                 <div>
-                  <span className="text-neutral-500 block text-[11px]">تاريخ الميلاد:</span>
-                  <span className="font-mono tabular-nums text-neutral-900">{selectedChild.date_of_birth}</span>
+                  <span className="text-neutral-500 block text-[13px]">تاريخ الميلاد:</span>
+                  <span className="font-mono tabular-nums text-neutral-900"><bdi dir="ltr">{selectedChild.date_of_birth}</bdi></span>
                 </div>
                 <div>
-                  <span className="text-neutral-500 block text-[11px]">تاريخ القيد:</span>
+                  <span className="text-neutral-500 block text-[13px]">تاريخ القيد:</span>
                   <span className="font-mono tabular-nums text-neutral-900">{selectedChild.enrollment_date}</span>
                 </div>
                 <div className="col-span-2 sm:col-span-3">
-                  <span className="text-neutral-500 block text-[11px]">الحساسيات والاحتياطات الطبية:</span>
+                  <span className="text-neutral-500 block text-[13px]">الحساسيات والاحتياطات الطبية:</span>
                   <span className="font-semibold text-rose-700">
                     {selectedChild.allergies || 'لا توجد حساسية معروفة'}
                   </span>
@@ -474,7 +477,7 @@ export const ChildrenManager: React.FC = () => {
                   </div>
                   <button
                     onClick={() => setShowAddPickup(true)}
-                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100"
+                    className="px-2.5 py-1 text-[13px] font-bold rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100"
                   >
                     + إضافة مفوض
                   </button>
@@ -486,14 +489,14 @@ export const ChildrenManager: React.FC = () => {
                       <div key={p.id} className="p-2.5 rounded-lg bg-neutral-50 flex items-center justify-between">
                         <div>
                           <div className="font-bold text-neutral-900">
-                            {p.name} <span className="text-[11px] text-neutral-500">({p.relationship})</span>
+                            {p.name} <span className="text-[13px] text-neutral-500">({p.relationship})</span>
                             {p.is_primary === 1 && (
-                              <span className="mr-2 text-[10px] text-teal-700 font-semibold bg-teal-100/60 px-1.5 py-0.5 rounded-md">
+                              <span className="ms-2 text-[12px] text-teal-700 font-semibold bg-teal-100/60 px-1.5 py-0.5 rounded-md">
                                 جهة أساسية
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-neutral-500 font-mono mt-0.5">
+                          <div className="text-[13px] text-neutral-500 font-mono mt-0.5">
                             هاتف: {p.phone} {p.national_id && `· بطاقة رقم قومي: ${p.national_id}`}
                           </div>
                         </div>
@@ -501,7 +504,7 @@ export const ChildrenManager: React.FC = () => {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-neutral-400 text-[11px]">لم يتم تسجيل مفوضين بالاستلام بعد</p>
+                  <p className="text-neutral-400 text-[13px]">لم يتم تسجيل مفوضين بالاستلام بعد</p>
                 )}
 
                 {/* Subform: Add Pickup */}
@@ -532,7 +535,7 @@ export const ChildrenManager: React.FC = () => {
                         placeholder="رقم الهاتف *"
                         value={pickupData.phone}
                         onChange={(e) => setPickupData({ ...pickupData, phone: e.target.value })}
-                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono text-left"
+                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono text-end"
                         dir="ltr"
                       />
                       <input
@@ -540,7 +543,7 @@ export const ChildrenManager: React.FC = () => {
                         placeholder="الرقم القومي (اختياري)"
                         value={pickupData.nationalId}
                         onChange={(e) => setPickupData({ ...pickupData, nationalId: e.target.value })}
-                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono text-left"
+                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono text-end"
                         dir="ltr"
                       />
                     </div>
@@ -548,13 +551,13 @@ export const ChildrenManager: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowAddPickup(false)}
-                        className="px-2.5 py-1 rounded-lg text-neutral-600 text-[11px]"
+                        className="px-2.5 py-1 rounded-lg text-neutral-600 text-[13px]"
                       >
                         إلغاء
                       </button>
                       <button
                         type="submit"
-                        className="px-3 py-1 rounded-lg bg-teal-600 text-white font-bold text-[11px]"
+                        className="px-3 py-1 rounded-lg bg-teal-600 text-white font-bold text-[13px]"
                       >
                         حفظ المفوض
                       </button>
@@ -572,7 +575,7 @@ export const ChildrenManager: React.FC = () => {
                   </div>
                   <button
                     onClick={() => setShowLinkParent(true)}
-                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100"
+                    className="px-2.5 py-1 text-[13px] font-bold rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100"
                   >
                     + ربط ولي أمر
                   </button>
@@ -584,9 +587,9 @@ export const ChildrenManager: React.FC = () => {
                       <div key={p.link_id} className="p-2.5 rounded-lg bg-neutral-50 flex items-center justify-between">
                         <div>
                           <div className="font-bold text-neutral-900">
-                            {p.full_name} <span className="text-[11px] text-neutral-500">({p.relationship === 'father' ? 'الأب' : p.relationship === 'mother' ? 'الأم' : 'ولي أمر'})</span>
+                            {p.full_name} <span className="text-[13px] text-neutral-500">({p.relationship === 'father' ? 'الأب' : p.relationship === 'mother' ? 'الأم' : 'ولي أمر'})</span>
                           </div>
-                          <div className="text-[11px] text-neutral-500 font-mono mt-0.5">
+                          <div className="text-[13px] text-neutral-500 font-mono mt-0.5">
                             {p.email} {p.phone && `· ${p.phone}`}
                           </div>
                         </div>
@@ -594,7 +597,7 @@ export const ChildrenManager: React.FC = () => {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-neutral-400 text-[11px]">لم يتم ربط ولي أمر بعد (يمكن إضافة بريد للدخول عبر البوابة)</p>
+                  <p className="text-neutral-400 text-[13px]">لم يتم ربط ولي أمر بعد (يمكن إضافة بريد للدخول عبر البوابة)</p>
                 )}
 
                 {/* Subform: Link Parent */}
@@ -607,7 +610,7 @@ export const ChildrenManager: React.FC = () => {
                         placeholder="البريد الإلكتروني لولي الأمر *"
                         value={parentData.parentEmail}
                         onChange={(e) => setParentData({ ...parentData, parentEmail: e.target.value })}
-                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono text-left"
+                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono text-end"
                         dir="ltr"
                       />
                       <input
@@ -624,7 +627,7 @@ export const ChildrenManager: React.FC = () => {
                         placeholder="رقم الهاتف"
                         value={parentData.parentPhone}
                         onChange={(e) => setParentData({ ...parentData, parentPhone: e.target.value })}
-                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono text-left"
+                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono text-end"
                         dir="ltr"
                       />
                       <select
@@ -641,13 +644,13 @@ export const ChildrenManager: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowLinkParent(false)}
-                        className="px-2.5 py-1 rounded-lg text-neutral-600 text-[11px]"
+                        className="px-2.5 py-1 rounded-lg text-neutral-600 text-[13px]"
                       >
                         إلغاء
                       </button>
                       <button
                         type="submit"
-                        className="px-3 py-1 rounded-lg bg-teal-600 text-white font-bold text-[11px]"
+                        className="px-3 py-1 rounded-lg bg-teal-600 text-white font-bold text-[13px]"
                       >
                         تأكيد الربط
                       </button>
@@ -657,7 +660,7 @@ export const ChildrenManager: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
