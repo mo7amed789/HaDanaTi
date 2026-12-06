@@ -47,9 +47,16 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onTabChange }) => {
       ];
     }
 
+    if (role === 'driver') {
+      return [
+        { id: 'driver_trips', label: 'رحلات النقل' },
+      ];
+    }
+
     if (role === 'parent') {
       return [
         { id: 'parent_timeline', label: 'يوميات الطفل' },
+        { id: 'parent_tracking', label: 'تتبع الحافلة' },
         { id: 'parent_billing', label: 'المصروفات والإيصالات' },
         { id: 'parent_requests', label: 'إبلاغ غياب وطوارئ' },
         { id: 'parent_announcements', label: 'إعلانات الحضانة' },

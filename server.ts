@@ -13,6 +13,7 @@ import { reportRouter } from './server/modules/reports/reportRoutes';
 import { billingRouter } from './server/modules/billing/billingRoutes';
 import { announcementRouter } from './server/modules/announcements/announcementRoutes';
 import { parentRequestRouter } from './server/modules/parentRequests/parentRequestRoutes';
+import { trackingRouter } from './server/modules/tracking/trackingRoutes';
 
 async function bootstrap() {
   // 1. Initialize DB and seed demo data
@@ -35,6 +36,7 @@ async function bootstrap() {
   app.use('/api/nurseries', billingRouter);
   app.use('/api/nurseries', announcementRouter);
   app.use('/api/nurseries', parentRequestRouter);
+  app.use('/api/nurseries', trackingRouter);
 
   // Health check endpoint
   app.get('/api/health', (_req, res) => {

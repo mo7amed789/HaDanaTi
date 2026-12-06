@@ -14,7 +14,7 @@ export interface AuthenticatedUser {
     id: string;
     nurseryId: string;
     nurseryName: string;
-    role: 'admin' | 'teacher' | 'parent';
+    role: 'admin' | 'teacher' | 'parent' | 'driver';
   };
 }
 
@@ -24,7 +24,7 @@ export interface AuthenticatedRequest extends Request {
   membership?: {
     id: string;
     nurseryId: string;
-    role: 'admin' | 'teacher' | 'parent';
+    role: 'admin' | 'teacher' | 'parent' | 'driver';
   };
 }
 
@@ -80,7 +80,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
       `).get(user.id, decoded.activeNurseryId, decoded.activeRole) as {
         id: string;
         nursery_id: string;
-        role: 'admin' | 'teacher' | 'parent';
+        role: 'admin' | 'teacher' | 'parent' | 'driver';
         nursery_name: string;
       } | undefined;
 
@@ -105,7 +105,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
       `).get(user.id) as {
         id: string;
         nursery_id: string;
-        role: 'admin' | 'teacher' | 'parent';
+        role: 'admin' | 'teacher' | 'parent' | 'driver';
         nursery_name: string;
       } | undefined;
 
@@ -149,7 +149,7 @@ export function requirePlatformOwner(req: AuthenticatedRequest, res: Response, n
  * Strictly isolates tenant access. Verifies that the user has an active membership
  * in the target nursery with one of the allowed roles.
  */
-export function requireNurseryRole(allowedRoles: Array<'admin' | 'teacher' | 'parent'>) {
+export function requireNurseryRole(allowedRoles: Array<'admin' | 'teacher' | 'parent' | 'driver'>) {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({ error: 'يرجى تسجيل الدخول' });
@@ -174,7 +174,7 @@ export function requireNurseryRole(allowedRoles: Array<'admin' | 'teacher' | 'pa
     `).get(req.user.id, targetNurseryId) as {
       id: string;
       nursery_id: string;
-      role: 'admin' | 'teacher' | 'parent';
+      role: 'admin' | 'teacher' | 'parent' | 'driver';
       is_active: number;
     } | undefined;
 
