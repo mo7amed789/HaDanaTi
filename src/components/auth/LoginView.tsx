@@ -44,33 +44,34 @@ export const LoginView: React.FC = () => {
     },
     {
       role: 'مديرة الحضانة (Nursery Admin)',
-      email: 'amal.admin@hadanaty.eg',
-      name: 'د. منى سعيد · حضانة الأمل',
+      email: 'nujoom.admin@hadanaty.eg',
+      name: 'أ. هالة منصور · حضانة النجوم الصغيرة',
       subtitle: 'الفصول، الأطفال، المصروفات، الإيصالات، والإعلانات',
       tagColor: 'text-teal-700 bg-teal-50 border-teal-200',
     },
     {
       role: 'معلمة الفصل (Teacher)',
-      email: 'amal.teacher@hadanaty.eg',
-      name: 'أ. سارة أحمد · فصل الفراشات',
+      email: 'nujoom.teacher@hadanaty.eg',
+      name: 'أ. سارة أحمد · فصل البراعم',
       subtitle: 'حضور وانصراف، استلام بالهوية، التقارير والأنشطة',
       tagColor: 'text-amber-700 bg-amber-50 border-amber-200',
     },
     {
       role: 'ولي الأمر (Parent)',
-      email: 'amal.parent@hadanaty.eg',
-      name: 'م. أحمد خليل · والد الطفل يوسف',
-      subtitle: 'متابعة اليوميات، كشف المصروفات، وإشعارات الغياب',
+      email: 'gasser.elsherif@hadanaty.eg',
+      name: 'جاسر الشريف · والد يوسف ولمار',
+      subtitle: 'اليوميات، المصروفات، إشعارات الغياب، وتتبع الحافلة',
       tagColor: 'text-blue-700 bg-blue-50 border-blue-200',
     },
     {
-      role: 'مدير الحضانة المستقلة (Tenant 2 Admin)',
-      email: 'zohour.admin@hadanaty.eg',
-      name: 'أ. طارق عبد الرحمن · حضانة الزهور',
-      subtitle: 'إثبات العزل التام للمستأجرين بين الحضانات',
-      tagColor: 'text-neutral-700 bg-neutral-100 border-neutral-300',
+      role: 'السواق / المرافق (Driver)',
+      email: 'nujoom.driver@hadanaty.eg',
+      name: 'أ. محمود عبد الله · رحلة النهاردة',
+      subtitle: 'بدء الرحلة، إرسال الموقع، وتسليم الأطفال',
+      tagColor: 'text-emerald-700 bg-emerald-50 border-emerald-200',
     },
   ];
+
 
   return (
     <div className="min-h-screen bg-stone-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">

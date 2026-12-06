@@ -8,13 +8,13 @@ export interface User {
     id: string;
     nurseryId: string;
     nurseryName: string;
-    role: 'admin' | 'teacher' | 'parent';
+    role: 'admin' | 'teacher' | 'parent' | 'driver';
   };
   memberships: Array<{
     id: string;
     nurseryId: string;
     nurseryName: string;
-    role: 'admin' | 'teacher' | 'parent';
+    role: 'admin' | 'teacher' | 'parent' | 'driver';
   }>;
 }
 

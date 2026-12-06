@@ -15,6 +15,14 @@ export const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA foreign_keys = ON;');
 db.exec('PRAGMA journal_mode = WAL;');
 
+/** Additive, idempotent column for installs created before live tracking existed. */
+function ensureColumn(table: string, column: string, ddl: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+  }
+}
+
 /**
  * Initialize database schema
  */
@@ -250,7 +258,48 @@ export function initDatabase() {
       details_json TEXT,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS trips (
+      id TEXT PRIMARY KEY,
+      nursery_id TEXT NOT NULL REFERENCES nurseries(id) ON DELETE CASCADE,
+      driver_user_id TEXT NOT NULL REFERENCES users(id),
+      vehicle_label TEXT,
+      status TEXT NOT NULL DEFAULT 'not_started', -- not_started, on_the_way, arrived
+      direction TEXT NOT NULL DEFAULT 'to_home',  -- to_home, to_nursery
+      started_at TEXT,
+      ended_at TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS trip_children (
+      id TEXT PRIMARY KEY,
+      nursery_id TEXT NOT NULL REFERENCES nurseries(id) ON DELETE CASCADE,
+      trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+      child_id TEXT NOT NULL REFERENCES children(id) ON DELETE CASCADE,
+      home_lat REAL,
+      home_lng REAL,
+      home_label TEXT,
+      UNIQUE(trip_id, child_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS trip_positions (
+      id TEXT PRIMARY KEY,
+      nursery_id TEXT NOT NULL REFERENCES nurseries(id) ON DELETE CASCADE,
+      trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+      lat REAL NOT NULL,
+      lng REAL NOT NULL,
+      recorded_at TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'gps' -- gps, demo
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_trip_positions_trip ON trip_positions(trip_id, recorded_at);
+    CREATE INDEX IF NOT EXISTS idx_trip_children_child ON trip_children(child_id);
   `);
+
+  // saved home location for the live trip feature (additive, safe on existing DBs)
+  ensureColumn('children', 'home_lat', 'REAL');
+  ensureColumn('children', 'home_lng', 'REAL');
+  ensureColumn('children', 'home_label', 'TEXT');
 
   seedDefaultData();
 }

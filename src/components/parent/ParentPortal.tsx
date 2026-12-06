@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import type { Child, Invoice, Announcement } from '../../types';
 import { apiFetch } from '../../services/api';
 import { ReceiptModal } from '../common/ReceiptModal';
+import { TripLiveMap } from './TripLiveMap';
 import { Baby, Calendar, Clock, Utensils, Moon, Activity, Printer, Send, ShieldAlert, HeartHandshake, CheckCircle2 } from 'lucide-react';
 
 interface TimelineItem {
@@ -216,7 +217,13 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
       )}
 
       {/* Main Tabs Content */}
-      {activeTab === 'parent_billing' ? (
+      {activeTab === 'parent_tracking' ? (
+        <TripLiveMap
+          nurseryId={nurseryId || ''}
+          childId={selectedChildId}
+          childName={children.find((c) => c.id === selectedChildId)?.first_name}
+        />
+      ) : activeTab === 'parent_billing' ? (
         /* Invoices & Receipts Tab */
         <div className="space-y-4">
           <div className="bg-white rounded-xl border border-neutral-200 p-5 shadow-xs">

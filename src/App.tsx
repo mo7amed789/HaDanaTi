@@ -11,6 +11,7 @@ import { AnnouncementsManager } from './components/admin/AnnouncementsManager';
 import { ParentRequestsManager } from './components/admin/ParentRequestsManager';
 import { TeacherWorkspace } from './components/teacher/TeacherWorkspace';
 import { ParentPortal } from './components/parent/ParentPortal';
+import { TripDriverView } from './components/driver/TripDriverView';
 
 const AppContent: React.FC = () => {
   const { user, loading } = useAuth();
@@ -27,6 +28,8 @@ const AppContent: React.FC = () => {
       setCurrentTab('teacher_attendance');
     } else if (user.activeMembership?.role === 'parent') {
       setCurrentTab('parent_timeline');
+    } else if (user.activeMembership?.role === 'driver') {
+      setCurrentTab('driver_trips');
     }
   }, [user?.id, user?.activeMembership?.id]);
 
@@ -73,6 +76,8 @@ const AppContent: React.FC = () => {
           </>
         ) : role === 'teacher' ? (
           <TeacherWorkspace activeTab={currentTab} />
+        ) : role === 'driver' ? (
+          <TripDriverView />
         ) : role === 'parent' ? (
           <ParentPortal activeTab={currentTab} />
         ) : (
