@@ -12,4 +12,4 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "hadanaty"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "ce548671-d758-4843-8d70-983269c62036"
