@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from '../../worker/express-lite';
 import jwt from 'jsonwebtoken';
 import { db } from '../db/database';
 
@@ -32,7 +32,7 @@ export function generateToken(payload: { userId: string; activeNurseryId?: strin
   return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
 }
 
-export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+export async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   let token: string | undefined;
 
   const authHeader = req.headers.authorization;
@@ -53,7 +53,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
       activeRole?: string;
     };
 
-    const user = db.prepare(`
+    const user = await db.prepare(`
       SELECT id, email, full_name, phone, is_platform_owner
       FROM users
       WHERE id = ?
@@ -72,7 +72,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
     // Resolve user's active membership
     let activeMembership: AuthenticatedUser['activeMembership'] = undefined;
     if (decoded.activeNurseryId && decoded.activeRole) {
-      const membership = db.prepare(`
+      const membership = await db.prepare(`
         SELECT m.id, m.nursery_id, m.role, n.name as nursery_name
         FROM nursery_memberships m
         JOIN nurseries n ON n.id = m.nursery_id
@@ -96,7 +96,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
 
     // If no active membership in token or it's invalid, pick the user's first available active membership
     if (!activeMembership && !user.is_platform_owner) {
-      const firstMembership = db.prepare(`
+      const firstMembership = await db.prepare(`
         SELECT m.id, m.nursery_id, m.role, n.name as nursery_name
         FROM nursery_memberships m
         JOIN nurseries n ON n.id = m.nursery_id
@@ -138,7 +138,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
  * Enforces platform owner access (e.g. managing nurseries, plans, SaaS subscriptions).
  * Note: Platform owners DO NOT have automatic read/write access to private child data!
  */
-export function requirePlatformOwner(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+export async function requirePlatformOwner(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   if (!req.user || !req.user.isPlatformOwner) {
     return res.status(403).json({ error: 'هذا الإجراء مخصص لمدير المنصة فقط' });
   }
@@ -150,7 +150,7 @@ export function requirePlatformOwner(req: AuthenticatedRequest, res: Response, n
  * in the target nursery with one of the allowed roles.
  */
 export function requireNurseryRole(allowedRoles: Array<'admin' | 'teacher' | 'parent' | 'driver'>) {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({ error: 'يرجى تسجيل الدخول' });
     }
@@ -167,7 +167,7 @@ export function requireNurseryRole(allowedRoles: Array<'admin' | 'teacher' | 'pa
     }
 
     // Check membership in the database for absolute security (never trust client claim alone)
-    const membership = db.prepare(`
+    const membership = await db.prepare(`
       SELECT id, nursery_id, role, is_active
       FROM nursery_memberships
       WHERE user_id = ? AND nursery_id = ? AND is_active = 1
@@ -200,7 +200,7 @@ export function requireNurseryRole(allowedRoles: Array<'admin' | 'teacher' | 'pa
 /**
  * Helper to record audit events in the audit log table
  */
-export function logAudit(
+export async function logAudit(
   userId: string,
   action: string,
   entityType: string,
@@ -211,7 +211,7 @@ export function logAudit(
   try {
     const id = `audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const now = new Date().toISOString();
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO audit_logs (id, nursery_id, user_id, action, entity_type, entity_id, details_json, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `).run(id, nurseryId, userId, action, entityType, entityId, JSON.stringify(details), now);

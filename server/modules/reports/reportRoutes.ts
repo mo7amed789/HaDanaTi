@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../../../worker/express-lite';
 import { db } from '../../db/database';
 import { requireAuth, requireNurseryRole, AuthenticatedRequest, logAudit } from '../../middleware/auth';
 
@@ -9,7 +9,7 @@ reportRouter.use(requireAuth);
 /**
  * List Daily Reports for a classroom and date
  */
-reportRouter.get('/:nurseryId/reports', requireNurseryRole(['admin', 'teacher']), (req: AuthenticatedRequest, res) => {
+reportRouter.get('/:nurseryId/reports', requireNurseryRole(['admin', 'teacher']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -53,14 +53,14 @@ reportRouter.get('/:nurseryId/reports', requireNurseryRole(['admin', 'teacher'])
 
   query += ` ORDER BY c.first_name ASC`;
 
-  const reports = db.prepare(query).all(...params);
+  const reports = await db.prepare(query).all(...params);
   res.json({ reports, date });
 });
 
 /**
  * Create or Update Daily Report for an individual child
  */
-reportRouter.post('/:nurseryId/reports', requireNurseryRole(['admin', 'teacher']), (req: AuthenticatedRequest, res) => {
+reportRouter.post('/:nurseryId/reports', requireNurseryRole(['admin', 'teacher']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -73,12 +73,12 @@ reportRouter.post('/:nurseryId/reports', requireNurseryRole(['admin', 'teacher']
   const reportDate = date || new Date().toISOString().slice(0, 10);
 
   // Verify child
-  const child = db.prepare('SELECT id, classroom_id FROM children WHERE id = ? AND nursery_id = ?').get(childId, nurseryId) as { id: string; classroom_id: string } | undefined;
+  const child = await db.prepare('SELECT id, classroom_id FROM children WHERE id = ? AND nursery_id = ?').get(childId, nurseryId) as { id: string; classroom_id: string } | undefined;
   if (!child) return res.status(404).json({ error: 'الطفل غير موجود في هذه الحضانة' });
 
   // If teacher, verify classroom assignment
   if (role === 'teacher') {
-    const isAssigned = db.prepare(`
+    const isAssigned = await db.prepare(`
       SELECT id FROM teacher_classroom_assignments WHERE classroom_id = ? AND teacher_user_id = ? AND nursery_id = ?
     `).get(child.classroom_id, user.id, nurseryId);
 
@@ -90,7 +90,7 @@ reportRouter.post('/:nurseryId/reports', requireNurseryRole(['admin', 'teacher']
   const reportId = `rep-${Date.now()}`;
   const now = new Date().toISOString();
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO daily_reports (id, nursery_id, child_id, classroom_id, date, mood, meals_summary, nap_minutes, activities_summary, individual_notes, teacher_user_id, published_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(child_id, date) DO UPDATE SET
@@ -125,7 +125,7 @@ reportRouter.post('/:nurseryId/reports', requireNurseryRole(['admin', 'teacher']
  * Batch Shared Activity across selected children in a classroom
  * Keeps individual medical or private notes separate from shared activity text.
  */
-reportRouter.post('/:nurseryId/reports/batch-shared-activity', requireNurseryRole(['admin', 'teacher']), (req: AuthenticatedRequest, res) => {
+reportRouter.post('/:nurseryId/reports/batch-shared-activity', requireNurseryRole(['admin', 'teacher']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -137,7 +137,7 @@ reportRouter.post('/:nurseryId/reports/batch-shared-activity', requireNurseryRol
 
   // If teacher, verify assigned classroom
   if (role === 'teacher') {
-    const isAssigned = db.prepare(`
+    const isAssigned = await db.prepare(`
       SELECT id FROM teacher_classroom_assignments WHERE classroom_id = ? AND teacher_user_id = ? AND nursery_id = ?
     `).get(classroomId, user.id, nurseryId);
 
@@ -163,7 +163,7 @@ reportRouter.post('/:nurseryId/reports/batch-shared-activity', requireNurseryRol
 
   for (const childId of childIds) {
     const repId = `rep-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    insertOrUpdate.run(
+    await insertOrUpdate.run(
       repId,
       nurseryId,
       childId,
@@ -187,14 +187,14 @@ reportRouter.post('/:nurseryId/reports/batch-shared-activity', requireNurseryRol
  * Parent Child Timeline
  * Chronological view of daily attendance and published reports for linked child
  */
-reportRouter.get('/:nurseryId/parent/child/:childId/timeline', requireNurseryRole(['parent', 'admin']), (req: AuthenticatedRequest, res) => {
+reportRouter.get('/:nurseryId/parent/child/:childId/timeline', requireNurseryRole(['parent', 'admin']), async (req: AuthenticatedRequest, res) => {
   const { nurseryId, childId } = req.params;
   const user = req.user!;
   const role = req.membership!.role;
 
   // If parent, strictly verify child link
   if (role === 'parent') {
-    const isLinked = db.prepare(`
+    const isLinked = await db.prepare(`
       SELECT id FROM parent_child_links WHERE child_id = ? AND parent_user_id = ? AND nursery_id = ?
     `).get(childId, user.id, nurseryId);
 
@@ -204,7 +204,7 @@ reportRouter.get('/:nurseryId/parent/child/:childId/timeline', requireNurseryRol
   }
 
   // Child details
-  const child = db.prepare(`
+  const child = await db.prepare(`
     SELECT c.id, c.first_name, c.last_name, c.date_of_birth, cl.name as classroom_name
     FROM children c
     LEFT JOIN classrooms cl ON cl.id = c.classroom_id
@@ -214,7 +214,7 @@ reportRouter.get('/:nurseryId/parent/child/:childId/timeline', requireNurseryRol
   if (!child) return res.status(404).json({ error: 'الطفل غير موجود' });
 
   // Get combined daily attendance and reports for the past 30 days
-  const timeline = db.prepare(`
+  const timeline = await db.prepare(`
     SELECT
       d.date,
       a.status as attendance_status,

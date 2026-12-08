@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../../../worker/express-lite';
 import { db } from '../../db/database';
 import { requireAuth, requireNurseryRole, AuthenticatedRequest, logAudit } from '../../middleware/auth';
 
@@ -11,7 +11,7 @@ announcementRouter.use(requireAuth);
  * - Nursery-wide announcements are visible to all members of this nursery
  * - Classroom announcements are visible only to teachers of that classroom and parents of enrolled children
  */
-announcementRouter.get('/:nurseryId/announcements', requireNurseryRole(['admin', 'teacher', 'parent']), (req: AuthenticatedRequest, res) => {
+announcementRouter.get('/:nurseryId/announcements', requireNurseryRole(['admin', 'teacher', 'parent']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -53,14 +53,14 @@ announcementRouter.get('/:nurseryId/announcements', requireNurseryRole(['admin',
 
   query += ` ORDER BY a.created_at DESC`;
 
-  const announcements = db.prepare(query).all(...params);
+  const announcements = await db.prepare(query).all(...params);
   res.json({ announcements });
 });
 
 /**
  * Create Announcement (Admin or Teacher for assigned room)
  */
-announcementRouter.post('/:nurseryId/announcements', requireNurseryRole(['admin', 'teacher']), (req: AuthenticatedRequest, res) => {
+announcementRouter.post('/:nurseryId/announcements', requireNurseryRole(['admin', 'teacher']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -75,7 +75,7 @@ announcementRouter.post('/:nurseryId/announcements', requireNurseryRole(['admin'
     if (!classroomId) {
       return res.status(403).json({ error: 'المعلم يمكنه نشر الإعلانات داخل فصوله المسندة إليه فقط' });
     }
-    const isAssigned = db.prepare(`
+    const isAssigned = await db.prepare(`
       SELECT id FROM teacher_classroom_assignments WHERE classroom_id = ? AND teacher_user_id = ? AND nursery_id = ?
     `).get(classroomId, user.id, nurseryId);
     if (!isAssigned) {
@@ -86,7 +86,7 @@ announcementRouter.post('/:nurseryId/announcements', requireNurseryRole(['admin'
   const announcementId = `ann-${Date.now()}`;
   const now = new Date().toISOString();
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO announcements (id, nursery_id, classroom_id, title, content, author_user_id, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(announcementId, nurseryId, classroomId || null, title, content, user.id, now);
@@ -99,13 +99,13 @@ announcementRouter.post('/:nurseryId/announcements', requireNurseryRole(['admin'
 /**
  * Mark Announcement as Read
  */
-announcementRouter.post('/:nurseryId/announcements/:id/read', requireNurseryRole(['admin', 'teacher', 'parent']), (req: AuthenticatedRequest, res) => {
+announcementRouter.post('/:nurseryId/announcements/:id/read', requireNurseryRole(['admin', 'teacher', 'parent']), async (req: AuthenticatedRequest, res) => {
   const { id } = req.params;
   const user = req.user!;
   const readId = `read-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const now = new Date().toISOString();
 
-  db.prepare(`
+  await db.prepare(`
     INSERT OR IGNORE INTO announcement_reads (id, announcement_id, user_id, read_at)
     VALUES (?, ?, ?, ?)
   `).run(readId, id, user.id, now);

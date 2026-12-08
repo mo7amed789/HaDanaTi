@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../../../worker/express-lite';
 import { db } from '../../db/database';
 import { requireAuth, requireNurseryRole, AuthenticatedRequest, logAudit } from '../../middleware/auth';
 import { computeInvoiceBalance, formatEgp } from '../../../src/utils/billingRules';
@@ -13,7 +13,7 @@ billingRouter.use(requireAuth);
  * - Parent sees only invoices for their linked children
  * - Teacher is DENIED access to financial records (enforcing security requirement)
  */
-billingRouter.get('/:nurseryId/invoices', requireNurseryRole(['admin', 'parent']), (req: AuthenticatedRequest, res) => {
+billingRouter.get('/:nurseryId/invoices', requireNurseryRole(['admin', 'parent']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -62,7 +62,7 @@ billingRouter.get('/:nurseryId/invoices', requireNurseryRole(['admin', 'parent']
 
   query += ` ORDER BY i.created_at DESC`;
 
-  const rawInvoices = db.prepare(query).all(...params) as Array<{
+  const rawInvoices = await db.prepare(query).all(...params) as Array<{
     id: string;
     invoice_number: string;
     child_id: string;
@@ -102,7 +102,7 @@ billingRouter.get('/:nurseryId/invoices', requireNurseryRole(['admin', 'parent']
 /**
  * Create Invoice (Admin only)
  */
-billingRouter.post('/:nurseryId/invoices', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
+billingRouter.post('/:nurseryId/invoices', requireNurseryRole(['admin']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const { childId, title, amountPiastres, dueDate } = req.body;
 
@@ -111,16 +111,16 @@ billingRouter.post('/:nurseryId/invoices', requireNurseryRole(['admin']), (req: 
   }
 
   // Verify child belongs to this nursery
-  const child = db.prepare('SELECT id, first_name, last_name FROM children WHERE id = ? AND nursery_id = ?').get(childId, nurseryId) as { id: string; first_name: string; last_name: string } | undefined;
+  const child = await db.prepare('SELECT id, first_name, last_name FROM children WHERE id = ? AND nursery_id = ?').get(childId, nurseryId) as { id: string; first_name: string; last_name: string } | undefined;
   if (!child) return res.status(404).json({ error: 'الطفل غير موجود في هذه الحضانة' });
 
   const invoiceId = `inv-${Date.now()}`;
   const now = new Date();
   const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const count = (db.prepare('SELECT COUNT(*) as count FROM child_fee_invoices WHERE nursery_id = ?').get(nurseryId) as { count: number }).count + 1;
+  const count = (await db.prepare('SELECT COUNT(*) as count FROM child_fee_invoices WHERE nursery_id = ?').get(nurseryId) as { count: number }).count + 1;
   const invoiceNumber = `INV-${yearMonth}-${String(count).padStart(4, '0')}`;
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO child_fee_invoices (id, nursery_id, child_id, invoice_number, title, amount_piastres, due_date, status, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, 'unpaid', ?)
   `).run(invoiceId, nurseryId, childId, invoiceNumber, title, parseInt(amountPiastres, 10), dueDate, now.toISOString());
@@ -133,7 +133,7 @@ billingRouter.post('/:nurseryId/invoices', requireNurseryRole(['admin']), (req: 
 /**
  * Record Manual Payment (Admin only)
  */
-billingRouter.post('/:nurseryId/payments', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
+billingRouter.post('/:nurseryId/payments', requireNurseryRole(['admin']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const { invoiceId, amountPiastres, paymentMethod, referenceNo, paymentDate } = req.body;
 
@@ -141,7 +141,7 @@ billingRouter.post('/:nurseryId/payments', requireNurseryRole(['admin']), (req: 
     return res.status(400).json({ error: 'معرّف الفاتورة والمبلغ بالقرش مطلوبان' });
   }
 
-  const invoice = db.prepare('SELECT id, nursery_id, child_id, amount_piastres, status FROM child_fee_invoices WHERE id = ? AND nursery_id = ?').get(invoiceId, nurseryId) as {
+  const invoice = await db.prepare('SELECT id, nursery_id, child_id, amount_piastres, status FROM child_fee_invoices WHERE id = ? AND nursery_id = ?').get(invoiceId, nurseryId) as {
     id: string;
     nursery_id: string;
     child_id: string;
@@ -152,7 +152,7 @@ billingRouter.post('/:nurseryId/payments', requireNurseryRole(['admin']), (req: 
   if (!invoice) return res.status(404).json({ error: 'الفاتورة غير موجودة في هذه الحضانة' });
 
   // Get current payments to verify remaining balance
-  const currentPayments = db.prepare('SELECT id, invoice_id, amount_piastres, is_reversal FROM child_fee_payments WHERE invoice_id = ?').all(invoiceId) as Array<{
+  const currentPayments = await db.prepare('SELECT id, invoice_id, amount_piastres, is_reversal FROM child_fee_payments WHERE invoice_id = ?').all(invoiceId) as Array<{
     id: string;
     invoice_id: string;
     amount_piastres: number;
@@ -183,11 +183,11 @@ billingRouter.post('/:nurseryId/payments', requireNurseryRole(['admin']), (req: 
   const paymentId = `pay-${Date.now()}`;
   const now = new Date();
   const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const receiptCount = (db.prepare('SELECT COUNT(*) as count FROM child_fee_payments WHERE nursery_id = ? AND is_reversal = 0').get(nurseryId) as { count: number }).count + 1;
+  const receiptCount = (await db.prepare('SELECT COUNT(*) as count FROM child_fee_payments WHERE nursery_id = ? AND is_reversal = 0').get(nurseryId) as { count: number }).count + 1;
   const receiptNumber = `REC-${yearMonth}-${String(receiptCount).padStart(4, '0')}`;
   const dateStr = paymentDate || now.toISOString().slice(0, 10);
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO child_fee_payments (
       id, nursery_id, invoice_id, receipt_number, amount_piastres,
       payment_date, payment_method, reference_no, recorded_by_user_id,
@@ -210,7 +210,7 @@ billingRouter.post('/:nurseryId/payments', requireNurseryRole(['admin']), (req: 
   // Update invoice status
   const newRemaining = currentBal.remainingPiastres - paymentPiastres;
   const newStatus = newRemaining === 0 ? 'paid' : 'partial';
-  db.prepare('UPDATE child_fee_invoices SET status = ? WHERE id = ?').run(newStatus, invoiceId);
+  await db.prepare('UPDATE child_fee_invoices SET status = ? WHERE id = ?').run(newStatus, invoiceId);
 
   logAudit(req.user!.id, 'RECORD_PAYMENT', 'child_fee_payment', paymentId, nurseryId, {
     receiptNumber,
@@ -233,7 +233,7 @@ billingRouter.post('/:nurseryId/payments', requireNurseryRole(['admin']), (req: 
  * Reversal / Correction of a Payment (Admin only)
  * Strictly preserves audit history: never deletes original payment
  */
-billingRouter.post('/:nurseryId/payments/:paymentId/reversal', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
+billingRouter.post('/:nurseryId/payments/:paymentId/reversal', requireNurseryRole(['admin']), async (req: AuthenticatedRequest, res) => {
   const { nurseryId, paymentId } = req.params;
   const { reason } = req.body;
 
@@ -241,7 +241,7 @@ billingRouter.post('/:nurseryId/payments/:paymentId/reversal', requireNurseryRol
     return res.status(400).json({ error: 'سبب إلغاء/عكس الدفعة إلزامي للتدقيق المالي' });
   }
 
-  const payment = db.prepare('SELECT * FROM child_fee_payments WHERE id = ? AND nursery_id = ?').get(paymentId, nurseryId) as Record<string, any> | undefined;
+  const payment = await db.prepare('SELECT * FROM child_fee_payments WHERE id = ? AND nursery_id = ?').get(paymentId, nurseryId) as Record<string, any> | undefined;
   if (!payment) return res.status(404).json({ error: 'الدفعة غير موجودة' });
   if (payment.is_reversal) return res.status(400).json({ error: 'هذه الدفعة هي عملية عكس بالفعل' });
 
@@ -250,7 +250,7 @@ billingRouter.post('/:nurseryId/payments/:paymentId/reversal', requireNurseryRol
   const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
   const receiptNumber = `REV-${yearMonth}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO child_fee_payments (
       id, nursery_id, invoice_id, receipt_number, amount_piastres,
       payment_date, payment_method, reference_no, recorded_by_user_id,
@@ -272,13 +272,13 @@ billingRouter.post('/:nurseryId/payments/:paymentId/reversal', requireNurseryRol
   );
 
   // Recalculate invoice status
-  const allPayments = db.prepare('SELECT id, invoice_id, amount_piastres, is_reversal FROM child_fee_payments WHERE invoice_id = ?').all(payment.invoice_id) as Array<{
+  const allPayments = await db.prepare('SELECT id, invoice_id, amount_piastres, is_reversal FROM child_fee_payments WHERE invoice_id = ?').all(payment.invoice_id) as Array<{
     id: string;
     invoice_id: string;
     amount_piastres: number;
     is_reversal: number;
   }>;
-  const inv = db.prepare('SELECT amount_piastres FROM child_fee_invoices WHERE id = ?').get(payment.invoice_id) as { amount_piastres: number };
+  const inv = await db.prepare('SELECT amount_piastres FROM child_fee_invoices WHERE id = ?').get(payment.invoice_id) as { amount_piastres: number };
   const bal = computeInvoiceBalance(
     { id: payment.invoice_id, amountPiastres: inv.amount_piastres, status: 'unpaid' },
     allPayments.map((p) => ({
@@ -288,7 +288,7 @@ billingRouter.post('/:nurseryId/payments/:paymentId/reversal', requireNurseryRol
       isReversal: Boolean(p.is_reversal),
     }))
   );
-  db.prepare('UPDATE child_fee_invoices SET status = ? WHERE id = ?').run(bal.status, payment.invoice_id);
+  await db.prepare('UPDATE child_fee_invoices SET status = ? WHERE id = ?').run(bal.status, payment.invoice_id);
 
   logAudit(req.user!.id, 'REVERSE_PAYMENT', 'child_fee_payment', reversalId, nurseryId, {
     originalPaymentId: paymentId,
@@ -303,12 +303,12 @@ billingRouter.post('/:nurseryId/payments/:paymentId/reversal', requireNurseryRol
  * Printable Receipt Data Endpoint
  * Accessible by Admin or the Parent linked to the child
  */
-billingRouter.get('/:nurseryId/receipts/:receiptNumber', requireNurseryRole(['admin', 'parent']), (req: AuthenticatedRequest, res) => {
+billingRouter.get('/:nurseryId/receipts/:receiptNumber', requireNurseryRole(['admin', 'parent']), async (req: AuthenticatedRequest, res) => {
   const { nurseryId, receiptNumber } = req.params;
   const user = req.user!;
   const role = req.membership!.role;
 
-  const payment = db.prepare(`
+  const payment = await db.prepare(`
     SELECT
       p.id,
       p.receipt_number,
@@ -344,12 +344,12 @@ billingRouter.get('/:nurseryId/receipts/:receiptNumber', requireNurseryRole(['ad
 
   // Security check for parent
   if (role === 'parent') {
-    const isLinked = db.prepare('SELECT id FROM parent_child_links WHERE child_id = ? AND parent_user_id = ? AND nursery_id = ?').get(payment.child_id, user.id, nurseryId);
+    const isLinked = await db.prepare('SELECT id FROM parent_child_links WHERE child_id = ? AND parent_user_id = ? AND nursery_id = ?').get(payment.child_id, user.id, nurseryId);
     if (!isLinked) return res.status(403).json({ error: 'غير مصرح: هذا الإيصال خاص بطفل غير مرتبط بحسابك' });
   }
 
   // Calculate invoice remaining balance at this moment
-  const allPayments = db.prepare('SELECT amount_piastres, is_reversal FROM child_fee_payments WHERE invoice_id = ?').all(payment.invoice_id) as Array<{ amount_piastres: number; is_reversal: number }>;
+  const allPayments = await db.prepare('SELECT amount_piastres, is_reversal FROM child_fee_payments WHERE invoice_id = ?').all(payment.invoice_id) as Array<{ amount_piastres: number; is_reversal: number }>;
   const netPaid = allPayments.reduce((sum, p) => (p.is_reversal ? sum - p.amount_piastres : sum + p.amount_piastres), 0);
   const remaining = Math.max(0, payment.invoice_total_piastres - netPaid);
 

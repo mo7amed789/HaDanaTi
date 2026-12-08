@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../../../worker/express-lite';
 import { db } from '../../db/database';
 import { requireAuth, requireNurseryRole, AuthenticatedRequest, logAudit } from '../../middleware/auth';
 
@@ -11,7 +11,7 @@ parentRequestRouter.use(requireAuth);
  * - Admin & Teachers see all notices in the nursery (or assigned classroom)
  * - Parents see their own submitted notices
  */
-parentRequestRouter.get('/:nurseryId/absence-notices', requireNurseryRole(['admin', 'teacher', 'parent']), (req: AuthenticatedRequest, res) => {
+parentRequestRouter.get('/:nurseryId/absence-notices', requireNurseryRole(['admin', 'teacher', 'parent']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -49,14 +49,14 @@ parentRequestRouter.get('/:nurseryId/absence-notices', requireNurseryRole(['admi
 
   query += ` ORDER BY n.created_at DESC`;
 
-  const notices = db.prepare(query).all(...params);
+  const notices = await db.prepare(query).all(...params);
   res.json({ notices });
 });
 
 /**
  * Submit Absence Notice (Parent only)
  */
-parentRequestRouter.post('/:nurseryId/absence-notices', requireNurseryRole(['parent']), (req: AuthenticatedRequest, res) => {
+parentRequestRouter.post('/:nurseryId/absence-notices', requireNurseryRole(['parent']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const { childId, startDate, endDate, reason } = req.body;
@@ -66,7 +66,7 @@ parentRequestRouter.post('/:nurseryId/absence-notices', requireNurseryRole(['par
   }
 
   // Verify parent is linked to this child
-  const link = db.prepare('SELECT id FROM parent_child_links WHERE child_id = ? AND parent_user_id = ? AND nursery_id = ?').get(childId, user.id, nurseryId);
+  const link = await db.prepare('SELECT id FROM parent_child_links WHERE child_id = ? AND parent_user_id = ? AND nursery_id = ?').get(childId, user.id, nurseryId);
   if (!link) {
     return res.status(403).json({ error: 'الطفل غير مرتبط بحسابك' });
   }
@@ -74,7 +74,7 @@ parentRequestRouter.post('/:nurseryId/absence-notices', requireNurseryRole(['par
   const noticeId = `abs-${Date.now()}`;
   const now = new Date().toISOString();
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO absence_notices (id, nursery_id, child_id, parent_user_id, start_date, end_date, reason, status, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, 'submitted', ?)
   `).run(noticeId, nurseryId, childId, user.id, startDate, endDate, reason, now);
@@ -87,10 +87,10 @@ parentRequestRouter.post('/:nurseryId/absence-notices', requireNurseryRole(['par
 /**
  * Acknowledge Absence Notice (Admin or Teacher)
  */
-parentRequestRouter.patch('/:nurseryId/absence-notices/:id/acknowledge', requireNurseryRole(['admin', 'teacher']), (req: AuthenticatedRequest, res) => {
+parentRequestRouter.patch('/:nurseryId/absence-notices/:id/acknowledge', requireNurseryRole(['admin', 'teacher']), async (req: AuthenticatedRequest, res) => {
   const { nurseryId, id } = req.params;
 
-  db.prepare('UPDATE absence_notices SET status = ? WHERE id = ? AND nursery_id = ?').run('acknowledged', id, nurseryId);
+  await db.prepare('UPDATE absence_notices SET status = ? WHERE id = ? AND nursery_id = ?').run('acknowledged', id, nurseryId);
 
   res.json({ success: true, message: 'تم تأكيد استلام إشعار الغياب' });
 });
@@ -98,7 +98,7 @@ parentRequestRouter.patch('/:nurseryId/absence-notices/:id/acknowledge', require
 /**
  * List Contact Change Requests (Admin or requesting parent)
  */
-parentRequestRouter.get('/:nurseryId/contact-change-requests', requireNurseryRole(['admin', 'parent']), (req: AuthenticatedRequest, res) => {
+parentRequestRouter.get('/:nurseryId/contact-change-requests', requireNurseryRole(['admin', 'parent']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -132,14 +132,14 @@ parentRequestRouter.get('/:nurseryId/contact-change-requests', requireNurseryRol
 
   query += ` ORDER BY r.created_at DESC`;
 
-  const requests = db.prepare(query).all(...params);
+  const requests = await db.prepare(query).all(...params);
   res.json({ requests });
 });
 
 /**
  * Submit Contact Change Request (Parent)
  */
-parentRequestRouter.post('/:nurseryId/contact-change-requests', requireNurseryRole(['parent']), (req: AuthenticatedRequest, res) => {
+parentRequestRouter.post('/:nurseryId/contact-change-requests', requireNurseryRole(['parent']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const { childId, emergencyContactName, emergencyContactPhone, notes } = req.body;
@@ -149,7 +149,7 @@ parentRequestRouter.post('/:nurseryId/contact-change-requests', requireNurseryRo
   }
 
   // Verify child link
-  const link = db.prepare('SELECT id FROM parent_child_links WHERE child_id = ? AND parent_user_id = ? AND nursery_id = ?').get(childId, user.id, nurseryId);
+  const link = await db.prepare('SELECT id FROM parent_child_links WHERE child_id = ? AND parent_user_id = ? AND nursery_id = ?').get(childId, user.id, nurseryId);
   if (!link) {
     return res.status(403).json({ error: 'الطفل غير مرتبط بحسابك' });
   }
@@ -158,7 +158,7 @@ parentRequestRouter.post('/:nurseryId/contact-change-requests', requireNurseryRo
   const now = new Date().toISOString();
   const dataJson = JSON.stringify({ emergencyContactName, emergencyContactPhone, notes });
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO contact_change_requests (id, nursery_id, child_id, parent_user_id, requested_data_json, status, created_at)
     VALUES (?, ?, ?, ?, ?, 'pending', ?)
   `).run(requestId, nurseryId, childId, user.id, dataJson, now);
@@ -171,7 +171,7 @@ parentRequestRouter.post('/:nurseryId/contact-change-requests', requireNurseryRo
 /**
  * Review Contact Change Request (Admin only: Approve or Reject)
  */
-parentRequestRouter.post('/:nurseryId/contact-change-requests/:id/review', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
+parentRequestRouter.post('/:nurseryId/contact-change-requests/:id/review', requireNurseryRole(['admin']), async (req: AuthenticatedRequest, res) => {
   const { nurseryId, id } = req.params;
   const user = req.user!;
   const { action, reviewNotes } = req.body; // action: 'approve' | 'reject'
@@ -180,7 +180,7 @@ parentRequestRouter.post('/:nurseryId/contact-change-requests/:id/review', requi
     return res.status(400).json({ error: 'الإجراء يجب أن يكون قبول (approve) أو رفض (reject)' });
   }
 
-  const request = db.prepare('SELECT * FROM contact_change_requests WHERE id = ? AND nursery_id = ?').get(id, nurseryId) as Record<string, any> | undefined;
+  const request = await db.prepare('SELECT * FROM contact_change_requests WHERE id = ? AND nursery_id = ?').get(id, nurseryId) as Record<string, any> | undefined;
   if (!request) return res.status(404).json({ error: 'الطلب غير موجود' });
   if (request.status !== 'pending') return res.status(400).json({ error: 'تمت مراجعة هذا الطلب مسبقاً' });
 
@@ -190,7 +190,7 @@ parentRequestRouter.post('/:nurseryId/contact-change-requests/:id/review', requi
   if (action === 'approve') {
     try {
       const data = JSON.parse(request.requested_data_json);
-      db.prepare(`
+      await db.prepare(`
         UPDATE children
         SET emergency_contact_name = COALESCE(?, emergency_contact_name),
             emergency_contact_phone = COALESCE(?, emergency_contact_phone)
@@ -201,7 +201,7 @@ parentRequestRouter.post('/:nurseryId/contact-change-requests/:id/review', requi
     }
   }
 
-  db.prepare(`
+  await db.prepare(`
     UPDATE contact_change_requests
     SET status = ?, reviewed_by_user_id = ?, review_notes = ?
     WHERE id = ? AND nursery_id = ?

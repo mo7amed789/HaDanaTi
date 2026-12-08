@@ -1,3 +1,6 @@
+// @ts-nocheck
+// Node entrypoint, replaced on this branch by worker/index.ts (Cloudflare Workers + D1).
+// Use `npx wrangler dev` for local work; `npm run dev` / `npm start` no longer apply here.
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import path from 'node:path';

@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../../../worker/express-lite';
 import bcrypt from 'bcryptjs';
 import { db } from '../../db/database';
 import { requireAuth, requireNurseryRole, AuthenticatedRequest, logAudit } from '../../middleware/auth';
@@ -14,7 +14,7 @@ childrenRouter.use(requireAuth);
  * - Teachers see children in their assigned classrooms
  * - Parents see ONLY their linked children
  */
-childrenRouter.get('/:nurseryId/children', requireNurseryRole(['admin', 'teacher', 'parent']), (req: AuthenticatedRequest, res) => {
+childrenRouter.get('/:nurseryId/children', requireNurseryRole(['admin', 'teacher', 'parent']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -75,20 +75,20 @@ childrenRouter.get('/:nurseryId/children', requireNurseryRole(['admin', 'teacher
 
   query += ` ORDER BY c.first_name ASC`;
 
-  const children = db.prepare(query).all(...params);
+  const children = await db.prepare(query).all(...params);
   res.json({ children });
 });
 
 /**
  * Get Single Child Details
  */
-childrenRouter.get('/:nurseryId/children/:childId', requireNurseryRole(['admin', 'teacher', 'parent']), (req: AuthenticatedRequest, res) => {
+childrenRouter.get('/:nurseryId/children/:childId', requireNurseryRole(['admin', 'teacher', 'parent']), async (req: AuthenticatedRequest, res) => {
   const { nurseryId, childId } = req.params;
   const user = req.user!;
   const role = req.membership!.role;
 
   // Verify child belongs to this nursery
-  const child = db.prepare(`
+  const child = await db.prepare(`
     SELECT
       c.id, c.nursery_id, c.classroom_id, c.first_name, c.last_name,
       c.date_of_birth, c.gender, c.enrollment_date, c.status,
@@ -106,14 +106,14 @@ childrenRouter.get('/:nurseryId/children/:childId', requireNurseryRole(['admin',
 
   // Security checks:
   if (role === 'parent') {
-    const isLinked = db.prepare(`
+    const isLinked = await db.prepare(`
       SELECT id FROM parent_child_links WHERE child_id = ? AND parent_user_id = ? AND nursery_id = ?
     `).get(childId, user.id, nurseryId);
     if (!isLinked) {
       return res.status(403).json({ error: 'ليس لديك صلاحية للاطلاع على بيانات هذا الطفل' });
     }
   } else if (role === 'teacher') {
-    const isAssigned = db.prepare(`
+    const isAssigned = await db.prepare(`
       SELECT id FROM teacher_classroom_assignments WHERE classroom_id = ? AND teacher_user_id = ? AND nursery_id = ?
     `).get(child.classroom_id as string, user.id, nurseryId);
     if (!isAssigned) {
@@ -122,7 +122,7 @@ childrenRouter.get('/:nurseryId/children/:childId', requireNurseryRole(['admin',
   }
 
   // Get authorized pickups
-  const authorizedPickups = db.prepare(`
+  const authorizedPickups = await db.prepare(`
     SELECT id, name, relationship, phone, national_id, is_primary
     FROM authorized_pickups
     WHERE child_id = ? AND nursery_id = ?
@@ -130,7 +130,7 @@ childrenRouter.get('/:nurseryId/children/:childId', requireNurseryRole(['admin',
   `).all(childId, nurseryId);
 
   // Get linked parents
-  const linkedParents = db.prepare(`
+  const linkedParents = await db.prepare(`
     SELECT pcl.id as link_id, pcl.relationship, u.id as user_id, u.full_name, u.email, u.phone
     FROM parent_child_links pcl
     JOIN users u ON u.id = pcl.parent_user_id
@@ -148,7 +148,7 @@ childrenRouter.get('/:nurseryId/children/:childId', requireNurseryRole(['admin',
  * Create Child (Admin only)
  * Strictly verifies SaaS Subscription active-child quota and Classroom capacity!
  */
-childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
+childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const {
     firstName,
@@ -169,7 +169,7 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
   }
 
   // 1. Verify SaaS Subscription Child Limit
-  const sub = db.prepare(`
+  const sub = await db.prepare(`
     SELECT s.status, p.max_children
     FROM nursery_subscriptions s
     JOIN saas_plans p ON p.id = s.plan_id
@@ -180,7 +180,7 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
     return res.status(403).json({ error: 'اشتراك الحضانة معلّق أو غير متاح. يرجى تجديد الاشتراك أولاً' });
   }
 
-  const currentCount = db.prepare(`
+  const currentCount = await db.prepare(`
     SELECT COUNT(*) as count FROM children WHERE nursery_id = ? AND status = 'active'
   `).get(nurseryId) as { count: number };
 
@@ -192,7 +192,7 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
 
   // 2. Verify Classroom Capacity if classroom assigned
   if (classroomId) {
-    const room = db.prepare(`
+    const room = await db.prepare(`
       SELECT capacity, (SELECT COUNT(*) FROM children WHERE classroom_id = ? AND status = 'active') as enrolled
       FROM classrooms
       WHERE id = ? AND nursery_id = ?
@@ -211,7 +211,7 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO children (
       id, nursery_id, classroom_id, first_name, last_name, date_of_birth,
       gender, enrollment_date, status, allergies, medical_notes,
@@ -242,7 +242,7 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
     `);
     for (const p of pickupPersons) {
       if (p.name && p.phone) {
-        insertPickup.run(`pickup-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, childId, nurseryId, p.name, p.relationship || 'مفوض استلام', p.phone, p.nationalId || null, p.isPrimary ? 1 : 0, now);
+        await insertPickup.run(`pickup-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, childId, nurseryId, p.name, p.relationship || 'مفوض استلام', p.phone, p.nationalId || null, p.isPrimary ? 1 : 0, now);
       }
     }
   }
@@ -255,7 +255,7 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
 /**
  * Update Child (Admin only)
  */
-childrenRouter.patch('/:nurseryId/children/:childId', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
+childrenRouter.patch('/:nurseryId/children/:childId', requireNurseryRole(['admin']), async (req: AuthenticatedRequest, res) => {
   const { nurseryId, childId } = req.params;
   const {
     firstName,
@@ -270,12 +270,12 @@ childrenRouter.patch('/:nurseryId/children/:childId', requireNurseryRole(['admin
     emergencyContactPhone,
   } = req.body;
 
-  const child = db.prepare('SELECT id FROM children WHERE id = ? AND nursery_id = ?').get(childId, nurseryId);
+  const child = await db.prepare('SELECT id FROM children WHERE id = ? AND nursery_id = ?').get(childId, nurseryId);
   if (!child) return res.status(404).json({ error: 'الطفل غير موجود' });
 
   // If changing classroom, check capacity
   if (classroomId) {
-    const room = db.prepare(`
+    const room = await db.prepare(`
       SELECT capacity, (SELECT COUNT(*) FROM children WHERE classroom_id = ? AND id != ? AND status = 'active') as enrolled
       FROM classrooms
       WHERE id = ? AND nursery_id = ?
@@ -287,7 +287,7 @@ childrenRouter.patch('/:nurseryId/children/:childId', requireNurseryRole(['admin
     }
   }
 
-  db.prepare(`
+  await db.prepare(`
     UPDATE children
     SET first_name = COALESCE(?, first_name),
         last_name = COALESCE(?, last_name),
@@ -323,7 +323,7 @@ childrenRouter.patch('/:nurseryId/children/:childId', requireNurseryRole(['admin
 /**
  * Add Authorized Pickup Person (Admin only)
  */
-childrenRouter.post('/:nurseryId/children/:childId/pickups', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
+childrenRouter.post('/:nurseryId/children/:childId/pickups', requireNurseryRole(['admin']), async (req: AuthenticatedRequest, res) => {
   const { nurseryId, childId } = req.params;
   const { name, relationship, phone, nationalId, isPrimary } = req.body;
 
@@ -334,7 +334,7 @@ childrenRouter.post('/:nurseryId/children/:childId/pickups', requireNurseryRole(
   const pickupId = `pickup-${Date.now()}`;
   const now = new Date().toISOString();
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO authorized_pickups (id, child_id, nursery_id, name, relationship, phone, national_id, is_primary, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(pickupId, childId, nurseryId, name, relationship || 'مفوض استلام', phone, nationalId || null, isPrimary ? 1 : 0, now);
@@ -347,7 +347,7 @@ childrenRouter.post('/:nurseryId/children/:childId/pickups', requireNurseryRole(
 /**
  * Link Parent to Child (Admin only)
  */
-childrenRouter.post('/:nurseryId/children/:childId/parents', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
+childrenRouter.post('/:nurseryId/children/:childId/parents', requireNurseryRole(['admin']), async (req: AuthenticatedRequest, res) => {
   const { nurseryId, childId } = req.params;
   const { parentEmail, parentName, parentPhone, parentPassword, relationship } = req.body;
 
@@ -356,7 +356,7 @@ childrenRouter.post('/:nurseryId/children/:childId/parents', requireNurseryRole(
   }
 
   // 1. Find or create user
-  let user = db.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?)').get(parentEmail) as { id: string } | undefined;
+  let user = await db.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?)').get(parentEmail) as { id: string } | undefined;
   const now = new Date().toISOString();
 
   if (!user) {
@@ -364,7 +364,7 @@ childrenRouter.post('/:nurseryId/children/:childId/parents', requireNurseryRole(
     const salt = bcrypt.genSaltSync(10);
     const passHash = bcrypt.hashSync(parentPassword || 'Password123!', salt);
 
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO users (id, email, password_hash, full_name, phone, is_platform_owner, created_at)
       VALUES (?, ?, ?, ?, ?, 0, ?)
     `).run(userId, parentEmail, passHash, parentName || 'ولي أمر', parentPhone || null, now);
@@ -372,19 +372,19 @@ childrenRouter.post('/:nurseryId/children/:childId/parents', requireNurseryRole(
   }
 
   // 2. Ensure parent has nursery membership
-  const existingMem = db.prepare(`
+  const existingMem = await db.prepare(`
     SELECT id FROM nursery_memberships WHERE user_id = ? AND nursery_id = ? AND role = 'parent'
   `).get(user.id, nurseryId);
 
   if (!existingMem) {
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO nursery_memberships (id, user_id, nursery_id, role, is_active, created_at)
       VALUES (?, ?, ?, 'parent', 1, ?)
     `).run(`mem-${Date.now()}`, user.id, nurseryId, now);
   }
 
   // 3. Link child
-  const existingLink = db.prepare(`
+  const existingLink = await db.prepare(`
     SELECT id FROM parent_child_links WHERE parent_user_id = ? AND child_id = ?
   `).get(user.id, childId);
 
@@ -393,7 +393,7 @@ childrenRouter.post('/:nurseryId/children/:childId/parents', requireNurseryRole(
   }
 
   const linkId = `link-${Date.now()}`;
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO parent_child_links (id, nursery_id, parent_user_id, child_id, relationship, created_at)
     VALUES (?, ?, ?, ?, ?, ?)
   `).run(linkId, nurseryId, user.id, childId, relationship, now);

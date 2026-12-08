@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../../../worker/express-lite';
 import bcrypt from 'bcryptjs';
 import { db } from '../../db/database';
 import { generateToken, requireAuth, AuthenticatedRequest } from '../../middleware/auth';
@@ -8,14 +8,14 @@ export const authRouter = Router();
 /**
  * Normal Login
  */
-authRouter.post('/login', (req, res) => {
+authRouter.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
   if (!email || !password) {
     return res.status(400).json({ error: 'البريد الإلكتروني وكلمة المرور مطلوبان' });
   }
 
-  const user = db.prepare(`
+  const user = await db.prepare(`
     SELECT id, email, password_hash, full_name, phone, is_platform_owner
     FROM users
     WHERE LOWER(email) = LOWER(?)
@@ -33,7 +33,7 @@ authRouter.post('/login', (req, res) => {
   }
 
   // Get user memberships
-  const memberships = db.prepare(`
+  const memberships = await db.prepare(`
     SELECT m.id, m.nursery_id, m.role, n.name as nursery_name
     FROM nursery_memberships m
     JOIN nurseries n ON n.id = m.nursery_id
@@ -87,12 +87,12 @@ authRouter.post('/login', (req, res) => {
 /**
  * Switch Active Nursery / Role
  */
-authRouter.post('/switch-membership', requireAuth, (req: AuthenticatedRequest, res) => {
+authRouter.post('/switch-membership', requireAuth, async (req: AuthenticatedRequest, res) => {
   const { nurseryId, role } = req.body;
   if (!req.user) return res.status(401).json({ error: 'غير مصرح' });
 
   // Verify the membership exists
-  const membership = db.prepare(`
+  const membership = await db.prepare(`
     SELECT m.id, m.nursery_id, m.role, n.name as nursery_name
     FROM nursery_memberships m
     JOIN nurseries n ON n.id = m.nursery_id
@@ -134,10 +134,10 @@ authRouter.post('/switch-membership', requireAuth, (req: AuthenticatedRequest, r
 /**
  * Current User Session Info
  */
-authRouter.get('/me', requireAuth, (req: AuthenticatedRequest, res) => {
+authRouter.get('/me', requireAuth, async (req: AuthenticatedRequest, res) => {
   if (!req.user) return res.status(401).json({ error: 'غير مصرح' });
 
-  const memberships = db.prepare(`
+  const memberships = await db.prepare(`
     SELECT m.id, m.nursery_id, m.role, n.name as nursery_name
     FROM nursery_memberships m
     JOIN nurseries n ON n.id = m.nursery_id
@@ -223,11 +223,11 @@ authRouter.get('/demo-accounts', (_req, res) => {
 /**
  * Quick switch to demo account (Development only)
  */
-authRouter.post('/demo-login', (req, res) => {
+authRouter.post('/demo-login', async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ error: 'البريد الإلكتروني مطلوب' });
 
-  const user = db.prepare(`
+  const user = await db.prepare(`
     SELECT id, email, full_name, phone, is_platform_owner
     FROM users
     WHERE LOWER(email) = LOWER(?)
@@ -243,7 +243,7 @@ authRouter.post('/demo-login', (req, res) => {
     return res.status(404).json({ error: 'الحساب التجريبي غير موجود' });
   }
 
-  const memberships = db.prepare(`
+  const memberships = await db.prepare(`
     SELECT m.id, m.nursery_id, m.role, n.name as nursery_name
     FROM nursery_memberships m
     JOIN nurseries n ON n.id = m.nursery_id

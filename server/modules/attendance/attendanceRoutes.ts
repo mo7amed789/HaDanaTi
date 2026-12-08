@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../../../worker/express-lite';
 import { db } from '../../db/database';
 import { requireAuth, requireNurseryRole, AuthenticatedRequest, logAudit } from '../../middleware/auth';
 import { validateAttendanceCheckout } from '../../../src/utils/billingRules';
@@ -10,7 +10,7 @@ attendanceRouter.use(requireAuth);
 /**
  * List Attendance for a classroom or nursery on a given date (defaults to today)
  */
-attendanceRouter.get('/:nurseryId/attendance', requireNurseryRole(['admin', 'teacher']), (req: AuthenticatedRequest, res) => {
+attendanceRouter.get('/:nurseryId/attendance', requireNurseryRole(['admin', 'teacher']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -54,14 +54,14 @@ attendanceRouter.get('/:nurseryId/attendance', requireNurseryRole(['admin', 'tea
 
   query += ` ORDER BY cl.name ASC, c.first_name ASC`;
 
-  const records = db.prepare(query).all(...params);
+  const records = await db.prepare(query).all(...params);
   res.json({ date, records });
 });
 
 /**
  * Record Check-In
  */
-attendanceRouter.post('/:nurseryId/attendance/check-in', requireNurseryRole(['admin', 'teacher']), (req: AuthenticatedRequest, res) => {
+attendanceRouter.post('/:nurseryId/attendance/check-in', requireNurseryRole(['admin', 'teacher']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -74,7 +74,7 @@ attendanceRouter.post('/:nurseryId/attendance/check-in', requireNurseryRole(['ad
   const timeStr = checkInTime || `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   // Verify child belongs to this nursery
-  const child = db.prepare(`
+  const child = await db.prepare(`
     SELECT id, classroom_id, nursery_id FROM children WHERE id = ? AND nursery_id = ?
   `).get(childId, nurseryId) as { id: string; classroom_id: string; nursery_id: string } | undefined;
 
@@ -82,7 +82,7 @@ attendanceRouter.post('/:nurseryId/attendance/check-in', requireNurseryRole(['ad
 
   // If teacher, verify assigned classroom
   if (role === 'teacher') {
-    const isAssigned = db.prepare(`
+    const isAssigned = await db.prepare(`
       SELECT id FROM teacher_classroom_assignments WHERE classroom_id = ? AND teacher_user_id = ? AND nursery_id = ?
     `).get(child.classroom_id, user.id, nurseryId);
 
@@ -92,7 +92,7 @@ attendanceRouter.post('/:nurseryId/attendance/check-in', requireNurseryRole(['ad
   }
 
   // Check if attendance already recorded today
-  const existing = db.prepare(`
+  const existing = await db.prepare(`
     SELECT id, check_in_time, check_out_time FROM attendance_records WHERE child_id = ? AND date = ?
   `).get(childId, recordDate) as { id: string; check_in_time: string; check_out_time: string } | undefined;
 
@@ -104,13 +104,13 @@ attendanceRouter.post('/:nurseryId/attendance/check-in', requireNurseryRole(['ad
   const nowIso = now.toISOString();
 
   if (existing) {
-    db.prepare(`
+    await db.prepare(`
       UPDATE attendance_records
       SET status = 'present', check_in_time = ?, notes = COALESCE(?, notes)
       WHERE id = ?
     `).run(timeStr, notes || null, attendanceId);
   } else {
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO attendance_records (id, nursery_id, child_id, classroom_id, date, status, check_in_time, notes, created_at)
       VALUES (?, ?, ?, ?, ?, 'present', ?, ?, ?)
     `).run(attendanceId, nurseryId, childId, child.classroom_id, recordDate, timeStr, notes || null, nowIso);
@@ -124,7 +124,7 @@ attendanceRouter.post('/:nurseryId/attendance/check-in', requireNurseryRole(['ad
 /**
  * Record Check-Out (Requires authorized pickup person and validates sequence)
  */
-attendanceRouter.post('/:nurseryId/attendance/check-out', requireNurseryRole(['admin', 'teacher']), (req: AuthenticatedRequest, res) => {
+attendanceRouter.post('/:nurseryId/attendance/check-out', requireNurseryRole(['admin', 'teacher']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;
@@ -139,7 +139,7 @@ attendanceRouter.post('/:nurseryId/attendance/check-out', requireNurseryRole(['a
   const timeStr = checkOutTime || `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   // Verify child belongs to this nursery
-  const child = db.prepare(`
+  const child = await db.prepare(`
     SELECT id, classroom_id FROM children WHERE id = ? AND nursery_id = ?
   `).get(childId, nurseryId) as { id: string; classroom_id: string } | undefined;
 
@@ -147,7 +147,7 @@ attendanceRouter.post('/:nurseryId/attendance/check-out', requireNurseryRole(['a
 
   // If teacher, verify assigned classroom
   if (role === 'teacher') {
-    const isAssigned = db.prepare(`
+    const isAssigned = await db.prepare(`
       SELECT id FROM teacher_classroom_assignments WHERE classroom_id = ? AND teacher_user_id = ? AND nursery_id = ?
     `).get(child.classroom_id, user.id, nurseryId);
 
@@ -157,7 +157,7 @@ attendanceRouter.post('/:nurseryId/attendance/check-out', requireNurseryRole(['a
   }
 
   // Get current attendance record
-  const existing = db.prepare(`
+  const existing = await db.prepare(`
     SELECT id, check_in_time, check_out_time FROM attendance_records WHERE child_id = ? AND date = ?
   `).get(childId, recordDate) as { id: string; check_in_time: string; check_out_time: string } | undefined;
 
@@ -175,7 +175,7 @@ attendanceRouter.post('/:nurseryId/attendance/check-out', requireNurseryRole(['a
     return res.status(400).json({ error: validation.error });
   }
 
-  db.prepare(`
+  await db.prepare(`
     UPDATE attendance_records
     SET check_out_time = ?,
         pickup_person_name = ?,
@@ -198,20 +198,20 @@ attendanceRouter.post('/:nurseryId/attendance/check-out', requireNurseryRole(['a
 /**
  * Mark Child as Absent / Excused
  */
-attendanceRouter.post('/:nurseryId/attendance/mark-absent', requireNurseryRole(['admin', 'teacher']), (req: AuthenticatedRequest, res) => {
+attendanceRouter.post('/:nurseryId/attendance/mark-absent', requireNurseryRole(['admin', 'teacher']), async (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const { childId, date, status, notes } = req.body;
 
   if (!childId) return res.status(400).json({ error: 'معرّف الطفل مطلوب' });
 
   const recordDate = date || new Date().toISOString().slice(0, 10);
-  const child = db.prepare('SELECT id, classroom_id FROM children WHERE id = ? AND nursery_id = ?').get(childId, nurseryId) as { id: string; classroom_id: string } | undefined;
+  const child = await db.prepare('SELECT id, classroom_id FROM children WHERE id = ? AND nursery_id = ?').get(childId, nurseryId) as { id: string; classroom_id: string } | undefined;
   if (!child) return res.status(404).json({ error: 'الطفل غير موجود' });
 
   const attendanceId = `att-${Date.now()}`;
   const now = new Date().toISOString();
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO attendance_records (id, nursery_id, child_id, classroom_id, date, status, notes, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(child_id, date) DO UPDATE SET
