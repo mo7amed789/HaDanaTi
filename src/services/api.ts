@@ -13,7 +13,7 @@ function getActionButton(): HTMLButtonElement | null {
   if (typeof document === 'undefined') return null;
   const active = document.activeElement;
   if (active instanceof HTMLButtonElement) {
-    if (active.classList.contains('boot-startup-skip') || active.closest('.boot-startup')) return null;
+    if (active.closest('.boot-startup')) return null;
     return active;
   }
   if (active instanceof HTMLElement) {

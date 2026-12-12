@@ -254,8 +254,10 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
   const calendar = { workdays: JSON.parse(settings?.workdays_json || '[0,1,2,3,4]') as number[], holidays: JSON.parse(settings?.holidays_json || '[]') as string[] };
   const amount = Number(settings?.proration_enabled ?? 1) ? calculateProratedFee(monthlyFee, effectiveEnrollmentDate, periodStart, periodEnd, calendar) : monthlyFee;
   const dueDay = Math.min(Number(settings?.invoice_due_day ?? 1), Number(periodEnd.slice(8, 10)));
-  const invoiceCount = (db.prepare('SELECT COUNT(*) AS count FROM child_fee_invoices WHERE nursery_id = ?').get(nurseryId) as { count: number }).count + 1;
-  const invoiceNumber = `INV-${periodStart.slice(0, 7).replace('-', '')}-${String(invoiceCount).padStart(4, '0')}`;
+  // Invoice numbers are unique across the platform, so count every nursery.
+  const invoiceMonth = periodStart.slice(0, 7).replace('-', '');
+  const invoiceCount = (db.prepare('SELECT COUNT(*) AS count FROM child_fee_invoices WHERE invoice_number LIKE ?').get(`INV-${invoiceMonth}-%`) as { count: number }).count + 1;
+  const invoiceNumber = `INV-${invoiceMonth}-${String(invoiceCount).padStart(4, '0')}`;
   db.prepare(`INSERT INTO child_fee_invoices (id, nursery_id, child_id, invoice_number, title, amount_piastres, due_date, status, billing_period, is_automatic, period_start, period_end, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'unpaid', ?, 1, ?, ?, ?)`).run(`inv-${Date.now()}`, nurseryId, childId, invoiceNumber, `اشتراك شهر ${periodStart.slice(0, 7)}`, amount, `${periodStart.slice(0, 8)}${String(dueDay).padStart(2, '0')}`, periodStart.slice(0, 7), periodStart, periodEnd, now);
 
   // Add initial authorized pickup persons if provided

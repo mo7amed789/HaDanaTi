@@ -118,7 +118,8 @@ billingRouter.post('/:nurseryId/invoices', requireNurseryRole(['admin']), (req: 
   const invoiceId = `inv-${Date.now()}`;
   const now = new Date();
   const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const count = (db.prepare('SELECT COUNT(*) as count FROM child_fee_invoices WHERE nursery_id = ?').get(nurseryId) as { count: number }).count + 1;
+  // Invoice numbers are unique across the platform, so count every nursery.
+  const count = (db.prepare('SELECT COUNT(*) as count FROM child_fee_invoices WHERE invoice_number LIKE ?').get(`INV-${yearMonth}-%`) as { count: number }).count + 1;
   const invoiceNumber = `INV-${yearMonth}-${String(count).padStart(4, '0')}`;
 
   db.prepare(`

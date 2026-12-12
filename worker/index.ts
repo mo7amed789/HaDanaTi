@@ -311,10 +311,10 @@ async function route(env: Env, request: Request, url: URL): Promise<Response> {
 
     // Announcements
     if (rest === 'announcements' && method === 'GET') { const ctx = await withRoles(['admin', 'teacher', 'parent']); return jsonResponse(ok(await listAnnouncements(env, ctx)), request); }
-    if (rest === 'announcements' && method === 'POST') { const ctx = await withRoles(['admin', 'teacher']); return jsonResponse(created(await createAnnouncement(env, ctx, body)), request); }
+    if (rest === 'announcements' && method === 'POST') { const ctx = await withRoles(['admin']); return jsonResponse(created(await createAnnouncement(env, ctx, body)), request); }
     const announcementMatch = rest.match(/^announcements\/([^/]+)$/);
-    if (announcementMatch && method === 'PATCH') { const ctx = await withRoles(['admin', 'teacher']); return jsonResponse(ok(await updateAnnouncement(env, ctx, decodeURIComponent(announcementMatch[1]), body)), request); }
-    if (announcementMatch && method === 'DELETE') { const ctx = await withRoles(['admin', 'teacher']); return jsonResponse(ok(await deleteAnnouncement(env, ctx, decodeURIComponent(announcementMatch[1]))), request); }
+    if (announcementMatch && method === 'PATCH') { const ctx = await withRoles(['admin']); return jsonResponse(ok(await updateAnnouncement(env, ctx, decodeURIComponent(announcementMatch[1]), body)), request); }
+    if (announcementMatch && method === 'DELETE') { const ctx = await withRoles(['admin']); return jsonResponse(ok(await deleteAnnouncement(env, ctx, decodeURIComponent(announcementMatch[1]))), request); }
     const readMatch = rest.match(/^announcements\/([^/]+)\/read$/);
     if (readMatch && method === 'POST') { const ctx = await withRoles(['admin', 'teacher', 'parent']); return jsonResponse(ok(await markAnnouncementRead(env, ctx, decodeURIComponent(readMatch[1]))), request); }
 
@@ -330,7 +330,7 @@ async function route(env: Env, request: Request, url: URL): Promise<Response> {
 
     // Tracking
     if (rest === 'trips' && method === 'GET') { const ctx = await withRoles(['admin', 'teacher', 'driver']); return jsonResponse(ok(await listTrips(env, ctx.nurseryId)), request); }
-    if (rest === 'trips' && method === 'POST') { const ctx = await withRoles(['admin']); return jsonResponse(created(await createTrip(env, ctx, body)), request); }
+    if (rest === 'trips' && method === 'POST') { const ctx = await withRoles(['admin', 'driver']); return jsonResponse(created(await createTrip(env, ctx, body)), request); }
     const tripAction = rest.match(/^trips\/([^/]+)\/(start|arrive|positions)$/);
     if (tripAction && method === 'POST') {
       const ctx = await withRoles(['admin', 'driver', 'teacher']);

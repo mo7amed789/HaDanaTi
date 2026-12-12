@@ -38,7 +38,7 @@ function arabicDay(date: string, index: number, timeZone: string) {
 }
 
 function hourLabel(dateTime: string, timeZone: string) {
-  return new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone }).format(new Date(dateTime));
+  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone }).format(new Date(dateTime));
 }
 
 function weatherUrl(location: WeatherLocation) {
@@ -87,7 +87,7 @@ export function WeatherForecast({ compact = false }: { compact?: boolean }) {
   }, [loadForecast]);
 
   const placeLabel = location.city || 'منطقتك';
-  const placeSubLabel = location.country && location.country !== location.city ? `${location.city} · ${location.country}` : location.city;
+  const placeSubLabel = location.country || location.city;
   const timeZone = data?.timezone || 'Africa/Cairo';
 
   if (loading && !data) return <section className="weather-card weather-loading" aria-label="جاري تحميل الطقس"><CloudSun size={23} /><span>جارٍ تحديد موقعك وتحميل الطقس…</span></section>;
@@ -95,9 +95,11 @@ export function WeatherForecast({ compact = false }: { compact?: boolean }) {
   if (!data) return null;
 
   const today = data.daily.time[0];
-  const todayHours = data.hourly?.time
+  const nowKey = new Date().toISOString().slice(0, 13);
+  const upcomingHours = data.hourly?.time
     ?.map((time, index) => ({ time, temperature: data.hourly.temperature_2m[index], code: data.hourly.weather_code[index], rain: data.hourly.precipitation_probability[index], wind: data.hourly.wind_speed_10m[index] }))
-    .filter(hour => hour.time.startsWith(today)) || [];
+    .filter(hour => hour.time.startsWith(today) && hour.time.slice(0, 13) >= nowKey)
+    .slice(0, 12) || [];
   const current = weatherSummary(data.current.weather_code);
   const CurrentIcon = current.icon;
   return <section className={`weather-card${compact ? ' weather-card-compact' : ''}`} aria-labelledby="weather-heading">
@@ -110,10 +112,10 @@ export function WeatherForecast({ compact = false }: { compact?: boolean }) {
     {!compact && <div className="weather-days" id="weather-heading">
       {data.daily.time.map((date, index) => { const summary = weatherSummary(data.daily.weather_code[index]); const Icon = summary.icon; return <div className="weather-day" key={date}><span>{arabicDay(date, index, timeZone)}</span><Icon size={19} /><strong>{Math.round(data.daily.temperature_2m_max[index])}° <small>{Math.round(data.daily.temperature_2m_min[index])}°</small></strong><em><Droplets size={12} /> {data.daily.precipitation_probability_max[index] || 0}%</em></div>; })}
     </div>}
-    {todayHours.length > 0 && <div className="weather-hours" aria-label="توقعات الطقس لكل ساعات اليوم">
-      <div className="weather-hours-heading"><strong>توقعات اليوم بالكامل</strong><span>ساعة بساعة</span></div>
+    {!compact && upcomingHours.length > 0 && <div className="weather-hours" aria-label="توقعات الطقس للساعات القادمة">
+      <div className="weather-hours-heading"><strong>الساعات القادمة</strong><span>ساعة بساعة</span></div>
       <div className="weather-hours-scroll">
-        {todayHours.map(hour => { const summary = weatherSummary(hour.code); const Icon = summary.icon; return <div className="weather-hour" key={hour.time}>
+        {upcomingHours.map(hour => { const summary = weatherSummary(hour.code); const Icon = summary.icon; return <div className="weather-hour" key={hour.time}>
           <span>{hourLabel(hour.time, timeZone)}</span><Icon size={18} /><strong>{Math.round(hour.temperature)}°</strong><em><Droplets size={11} /> {hour.rain || 0}%</em><small><Wind size={11} /> {Math.round(hour.wind)} كم/س</small>
         </div>; })}
       </div>

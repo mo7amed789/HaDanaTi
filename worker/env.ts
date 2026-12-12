@@ -40,6 +40,26 @@ export function stmt(env: Env, sql: string, ...params: unknown[]) {
 }
 export const isUniqueViolation = (e: unknown) => /UNIQUE constraint failed/i.test(String((e as Error)?.message ?? e));
 
+/**
+ * Invoice numbers are unique across the whole platform, so the monthly sequence
+ * counts every nursery, not just one. The loop skips numbers that already exist
+ * (for example after a cancelled or deleted invoice).
+ */
+export async function nextInvoiceNumber(env: Env, yearMonth: string): Promise<string> {
+  const prefix = `INV-${yearMonth}-`;
+  const countRow = await one<{ c: number }>(
+    env, 'SELECT COUNT(*) AS c FROM child_fee_invoices WHERE invoice_number LIKE ?', `${prefix}%`,
+  );
+  let seq = Number(countRow?.c ?? 0) + 1;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const candidate = `${prefix}${String(seq).padStart(4, '0')}`;
+    const taken = await one(env, 'SELECT id FROM child_fee_invoices WHERE invoice_number = ?', candidate);
+    if (!taken) return candidate;
+    seq += 1;
+  }
+  return `${prefix}${Date.now().toString(36).toUpperCase()}`;
+}
+
 export async function audit(
   env: Env,
   userId: string,

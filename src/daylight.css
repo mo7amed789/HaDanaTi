@@ -105,9 +105,25 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 [data-daylight='evening'] .cream { color: var(--ink); }
 [data-daylight='evening'] .cream { background: #514a39; }
 [data-daylight='evening'] .profile-avatar { color: #e3d6ef; }
+[data-daylight='evening'] .desktop-greeting { color: #f0eee7; }
+[data-daylight='evening'] .desktop-greeting svg { color: #f0c27a; }
+[data-daylight='evening'] .topbar-kicker, [data-daylight='evening'] .topbar-date { color: #b6c1c2; }
+[data-daylight='evening'] .profile-chip { background: var(--day-surface); border-color: var(--line); }
+[data-daylight='evening'] .profile-chip strong { color: var(--ink); }
+[data-daylight='evening'] .profile-chip small { color: var(--muted); }
+[data-daylight='evening'] .profile-avatar { background: var(--lavender); }
+[data-daylight='evening'] .notification-button { background: var(--day-surface); border-color: var(--line); color: var(--day-accent); }
+[data-daylight='evening'] .notification-button:hover { background: var(--day-active); }
+[data-daylight='evening'] .notification-badge { border-color: var(--day-surface); }
+[data-daylight='evening'] .notification-menu { background: var(--day-surface); }
+[data-daylight='evening'] .notification-item:hover { background: var(--day-soft); }
+[data-daylight='evening'] .notification-copy strong { color: var(--ink); }
 [data-daylight='evening'] .stat-card > small,
 [data-daylight='evening'] .mobile-records td::before { color: var(--muted); }
 [data-daylight='evening'] .form-error { background: #482f3b; border-color: #795365; color: #f5bfcb; }
+[data-daylight='evening'] .session-notice { background: #2e423e; border-color: #597367; color: #d9efdc; }
+[data-daylight='evening'] .session-notice svg { color: #b6d9c3; }
+[data-daylight='evening'] .idle-countdown { background: #514332; color: #f3d9b3; }
 [data-daylight='evening'] .bg-teal-600 { background-color: var(--day-primary); }
 [data-daylight='evening'] .hover\:bg-teal-700:hover { background-color: var(--day-primary-hover); }
 [data-daylight='evening'] .bg-amber-600 { background-color: #805a27; }

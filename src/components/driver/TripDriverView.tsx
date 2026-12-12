@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../services/api';
 import { Toast } from '../common/Toast';
+import { TripCreateForm } from '../trips/TripCreateForm';
+import { formatArabicTime } from '../../utils/format';
 import { Bus, MapPin, PlayCircle, Square, CheckCircle2, Users, Radio, Navigation, Sparkles } from 'lucide-react';
 
 interface TripListItem {
@@ -25,6 +27,8 @@ interface TripDetail {
 export const TripDriverView: React.FC = () => {
   const { user } = useAuth();
   const nurseryId = user?.activeMembership?.nurseryId;
+  const role = user?.activeMembership?.role;
+  const isAdmin = role === 'admin';
 
   const [trips, setTrips] = useState<TripListItem[]>([]);
   const [selectedId, setSelectedId] = useState('');
@@ -135,12 +139,16 @@ export const TripDriverView: React.FC = () => {
       <div>
         <h1 className="text-xl font-extrabold text-neutral-900 tracking-tight">رحلات النقل المدرسي</h1>
         <p className="text-xs text-neutral-500 mt-0.5">
-          اختار الرحلة، ابدأها، وموقعك بيوصل لأولياء أمور الأطفال على الخريطة لحظة بلحظة.
+          أنشئ رحلة، أضف الأطفال وعناوين بيوتهم، ثم ابدأها ليصل موقعك لأولياء الأمور لحظة بلحظة.
         </p>
       </div>
 
       {message && <Toast message={message} onClose={() => setMessage('')} />}
       {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">{error}</div>}
+
+      {nurseryId && user && (
+        <TripCreateForm nurseryId={nurseryId} isAdmin={isAdmin} selfId={user.id} onCreated={() => { setMessage('تم إنشاء الرحلة'); void loadTrips(); }} />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* trip list */}
@@ -255,7 +263,7 @@ export const TripDriverView: React.FC = () => {
                           {detail.lastPosition.lat.toFixed(5)}, {detail.lastPosition.lng.toFixed(5)}
                         </div>
                         <div className="text-[10px] text-neutral-500 mt-1">
-                          {new Date(detail.lastPosition.recorded_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                          {formatArabicTime(detail.lastPosition.recorded_at)}
                         </div>
                       </>
                     ) : (

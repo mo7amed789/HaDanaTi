@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { DaylightTheme } from './components/common/DaylightTheme';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
@@ -17,12 +17,45 @@ import { ParentPortal } from './components/parent/ParentPortal';
 import { TripDriverView } from './components/driver/TripDriverView';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { BootStartup } from './components/common/BootStartup';
+import { AutoSignOut } from './components/common/AutoSignOut';
+import { SignInTransition } from './components/common/SignInTransition';
+import { NurserySetupWizard } from './components/admin/NurserySetupWizard';
+import { isNurserySetupRequested, completeNurserySetup, SETUP_EVENT } from './utils/onboarding';
 
 const AppContent: React.FC = () => {
   const { user, loading } = useAuth();
   const [currentTab, setCurrentTab] = useState<string>('');
   const [showRegister, setShowRegister] = useState(false);
   const [bootFinished, setBootFinished] = useState(false);
+  const [signInVeil, setSignInVeil] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const wasLoggedOut = useRef(false);
+
+  // New nurseries land in the guided setup until it is finished or skipped.
+  useEffect(() => {
+    if (!user) { setSetupOpen(false); return; }
+    if (user.activeMembership?.role === 'admin' && isNurserySetupRequested()) setSetupOpen(true);
+  }, [user?.id, user?.activeMembership?.id]);
+
+  useEffect(() => {
+    const start = () => setSetupOpen(true);
+    window.addEventListener(SETUP_EVENT, start);
+    return () => window.removeEventListener(SETUP_EVENT, start);
+  }, []);
+
+  // A calm welcome veil after a fresh sign-in, not after a reload.
+  useEffect(() => {
+    if (loading) return;
+    if (!user) {
+      wasLoggedOut.current = true;
+      setSignInVeil(false);
+      return;
+    }
+    if (wasLoggedOut.current) {
+      wasLoggedOut.current = false;
+      setSignInVeil(true);
+    }
+  }, [loading, user]);
 
   // Synchronize default tab on role/membership change
   useEffect(() => {
@@ -40,9 +73,8 @@ const AppContent: React.FC = () => {
     }
   }, [user?.id, user?.activeMembership?.id]);
 
-  if (loading) return <BootStartup onFinished={() => setBootFinished(true)} />;
-
-  const appView = !user ? (
+  // One boot screen only. Rendering it again when auth resolves restarts the film.
+  const appView = loading ? null : !user ? (
     showRegister ? <RegisterView onBackToLogin={() => setShowRegister(false)} /> : <LoginView onRegister={() => setShowRegister(true)} />
   ) : (() => {
     const isPlatformOwner = user.isPlatformOwner && !user.activeMembership;
@@ -57,12 +89,20 @@ const AppContent: React.FC = () => {
         {isPlatformOwner ? (
           <PlatformOwnerDashboard activeSubTab={currentTab} />
         ) : role === 'admin' ? (
+          setupOpen && user.activeMembership ? (
+            <NurserySetupWizard
+              nurseryId={user.activeMembership.nurseryId}
+              nurseryName={user.activeMembership.nurseryName || ''}
+              onFinish={() => { completeNurserySetup(); setSetupOpen(false); setCurrentTab('admin_dashboard'); }}
+            />
+          ) : (
           <>
             {currentTab === 'admin_dashboard' && <NurseryAdminDashboard onNavigate={setCurrentTab} />}
             {currentTab === 'admin_children' && <ChildrenManager />}
             {currentTab === 'admin_classrooms' && <ClassroomsManager />}
             {currentTab === 'admin_attendance' && <TeacherWorkspace activeTab="teacher_attendance" />}
             {currentTab === 'admin_billing' && <BillingManager />}
+            {currentTab === 'admin_trips' && <TripDriverView />}
             {currentTab === 'admin_announcements' && (
               <div className="space-y-6">
                 <AnnouncementsManager />
@@ -71,6 +111,7 @@ const AppContent: React.FC = () => {
             )}
             {currentTab === 'admin_settings' && <SettingsManager />}
           </>
+          )
         ) : role === 'teacher' ? (
           currentTab === 'teacher_announcements' ? <AnnouncementsManager /> : <TeacherWorkspace activeTab={currentTab} />
         ) : role === 'driver' ? (
@@ -95,10 +136,12 @@ const AppContent: React.FC = () => {
 
   return (
     <>
-      <div className={!bootFinished ? 'app-under-boot' : undefined} aria-hidden={!bootFinished}>
+      <div className={`app-stage${!bootFinished ? ' app-under-boot' : ''}`} aria-hidden={!bootFinished}>
         {appView}
       </div>
+      {signInVeil && user && <SignInTransition name={user.fullName.split(' ')[0]} onDone={() => setSignInVeil(false)} />}
       {!bootFinished && <BootStartup onFinished={() => setBootFinished(true)} />}
+      <AutoSignOut />
     </>
   );
 };

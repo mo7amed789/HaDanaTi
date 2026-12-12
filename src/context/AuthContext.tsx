@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { User } from '../types';
 import { apiFetch, setApiToken } from '../services/api';
 import { normalizeDigits, normalizeEgyptMobile } from '../utils/validation';
+import { requestNurserySetup } from '../utils/onboarding';
 
 interface AuthContextType {
   user: User | null;
@@ -63,6 +64,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     setApiToken(data.token);
     setUser(data.user);
+    // The new manager lands in the guided setup flow.
+    requestNurserySetup();
   };
 
   const switchMembership = async (nurseryId: string, role: 'admin' | 'teacher' | 'parent' | 'driver') => {

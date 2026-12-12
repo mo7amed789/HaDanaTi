@@ -1,4 +1,4 @@
-import { AppException, Env, Row, all, audit, batch, isBlank, isUniqueViolation, newId, nowIso, one, run, stmt, todayUtc } from './env';
+import { AppException, Env, Row, all, audit, batch, isBlank, isUniqueViolation, newId, nextInvoiceNumber, nowIso, one, run, stmt, todayUtc } from './env';
 import { NurseryContext, hashPassword } from './security';
 import { findUsersByEgyptPhone } from './handlers-auth';
 import { getNurserySettings } from './handlers-nursery';
@@ -37,6 +37,9 @@ function childRow(c: Row, roomNames: Map<string, string>, parentNames: string[] 
     medical_notes: c.medical_notes ?? null,
     emergency_contact_name: c.emergency_contact_name ?? null,
     emergency_contact_phone: c.emergency_contact_phone ?? null,
+    home_lat: c.home_lat ?? null,
+    home_lng: c.home_lng ?? null,
+    home_label: c.home_label ?? null,
     created_at: c.created_at,
     classroom_name: c.classroom_id ? (roomNames.get(String(c.classroom_id)) ?? null) : null,
     ...(parentNames ? { parents_names: parentNames.join('، ') } : {}),
@@ -178,8 +181,7 @@ export async function createChild(env: Env, ctx: NurseryContext, body: Body, ide
   const amount = settings.proration_enabled ? calculateProratedFee(fee, enrollmentDate, periodStart, periodEnd, { workdays: settings.workdays, holidays: settings.holidays }) : fee;
   const dueDay = Math.min(settings.invoice_due_day, Number(periodEnd.slice(8, 10)));
   const dueDate = `${periodStart.slice(0, 8)}${String(dueDay).padStart(2, '0')}`;
-  const invoiceCount = await one<{ c: number }>(env, 'SELECT COUNT(*) AS c FROM child_fee_invoices WHERE nursery_id = ?', ctx.nurseryId);
-  const invoiceNumber = `INV-${periodStart.slice(0, 7).replace('-', '')}-${String(Number(invoiceCount?.c ?? 0) + 1).padStart(4, '0')}`;
+  const invoiceNumber = await nextInvoiceNumber(env, periodStart.slice(0, 7).replace('-', ''));
   const invoiceId = newId('inv');
   const stmts: D1PreparedStatement[] = [
     stmt(env,
@@ -277,7 +279,9 @@ function randomPassword(): string {
 }
 
 export async function linkParent(env: Env, ctx: NurseryContext, childId: string, body: Body) {
-  const email = requireEmail(body?.parentEmail, 'بريد ولي الأمر');
+  // The phone number is the login identity. Email is optional.
+  const rawEmail = typeof body?.parentEmail === 'string' ? body.parentEmail.trim() : '';
+  const email = rawEmail ? requireEmail(rawEmail, 'بريد ولي الأمر') : '';
   const relationship = requireText(body?.relationship, 'صلة القرابة', 2, 60);
   const childExists = await one(env, 'SELECT id FROM children WHERE id = ? AND nursery_id = ?', childId, ctx.nurseryId);
   if (!childExists) throw AppException.notFound('الطفل غير موجود في هذه الحضانة');
@@ -287,7 +291,7 @@ export async function linkParent(env: Env, ctx: NurseryContext, childId: string,
     : requirePassword(body.parentPassword, 8, 'كلمة مرور ولي الأمر');
 
   const now = nowIso();
-  let user = await one<Row>(env, 'SELECT * FROM users WHERE lower(email) = ?', email);
+  let user = email ? await one<Row>(env, 'SELECT * FROM users WHERE lower(email) = ?', email) : null;
   if (user && Number(user.is_platform_owner) === 1)
     throw AppException.bad('لا يمكن ربط حساب مدير المنصة كولي أمر');
   const stmts: D1PreparedStatement[] = [];
@@ -299,9 +303,10 @@ export async function linkParent(env: Env, ctx: NurseryContext, childId: string,
       throw AppException.bad('رقم الموبايل مسجل بالفعل لحساب آخر');
     }
     user = { id: newId('user') } as Row;
+    const storedEmail = email || `parent-${parentPhone.replace(/\D/g, '')}@hadanaty.local`;
     stmts.push(stmt(env,
       'INSERT INTO users (id, email, password_hash, full_name, phone, is_platform_owner, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
-      user.id, email, await hashPassword(parentPassword), parentName, parentPhone, now,
+      user.id, storedEmail, await hashPassword(parentPassword), parentName, parentPhone, now,
     ));
   }
   const hasMembership = await one(env,

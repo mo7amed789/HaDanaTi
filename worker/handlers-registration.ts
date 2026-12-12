@@ -96,10 +96,14 @@ export async function registerNursery(env: Env, body: Body) {
 export async function createStaffMember(env: Env, ctx: NurseryContext, body: Body) {
   const role = requireEnum(body?.role, ['teacher', 'driver', 'admin'] as const, 'الدور يجب أن يكون معلمة أو سائقاً أو مديراً');
   const fullName = requireText(body?.fullName, 'الاسم الكامل', 2, 100);
-  const email = requireEmail(body?.email, 'البريد الإلكتروني');
+  // Email is optional. The phone number is the login identity, so it stays mandatory.
+  const rawEmail = typeof body?.email === 'string' ? body.email.trim() : '';
+  const email = rawEmail ? requireEmail(rawEmail, 'البريد الإلكتروني') : '';
   const password = requirePassword(body?.password, 10, 'كلمة المرور');
 
-  const existing = await one<Row>(env, 'SELECT id, password_hash, is_platform_owner FROM users WHERE lower(email) = ?', email);
+  const existing = email
+    ? await one<Row>(env, 'SELECT id, password_hash, is_platform_owner FROM users WHERE lower(email) = ?', email)
+    : null;
   if (existing && Number(existing.is_platform_owner) === 1)
     throw AppException.bad('هذا البريد مخصص لمدير المنصة');
   if (existing && String(existing.password_hash ?? '') !== '' && !(await verifyPassword(password, String(existing.password_hash))))
@@ -118,6 +122,8 @@ export async function createStaffMember(env: Env, ctx: NurseryContext, body: Bod
   }
 
   const phone = requireEgyptMobile(body?.phone, 'رقم موبايل الموظف');
+  // users.email is required and unique. Use a private address when the manager leaves it empty.
+  const storedEmail = email || `staff-${phone.replace(/\D/g, '')}@hadanaty.local`;
   const phoneMatches = await findUsersByEgyptPhone(env, phone);
   if (phoneMatches.length > 0) {
     throw AppException.bad('رقم الموبايل مسجل بالفعل لحساب آخر');
@@ -129,7 +135,7 @@ export async function createStaffMember(env: Env, ctx: NurseryContext, body: Bod
     await batch(env, [
       stmt(env,
         'INSERT INTO users (id, email, password_hash, full_name, phone, is_platform_owner, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
-        userId, email, await hashPassword(password),
+        userId, storedEmail, await hashPassword(password),
         fullName, phone, nowIso()),
       stmt(env,
         `INSERT INTO nursery_memberships (id, user_id, nursery_id, role, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)`,
@@ -139,7 +145,7 @@ export async function createStaffMember(env: Env, ctx: NurseryContext, body: Bod
     if (isUniqueViolation(e)) throw AppException.bad('هذا البريد مستخدم من قبل');
     throw e;
   }
-  await audit(env, ctx.userId, 'ADD_STAFF_MEMBER', 'nursery_membership', memberId, ctx.nurseryId, { role, email, phone });
+  await audit(env, ctx.userId, 'ADD_STAFF_MEMBER', 'nursery_membership', memberId, ctx.nurseryId, { role, email: storedEmail, phone });
   return { success: true, userId, message: 'تم إنشاء حساب العضو بنجاح' };
 }
 

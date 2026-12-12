@@ -61,7 +61,7 @@ announcementRouter.get('/:nurseryId/announcements', requireNurseryRole(['admin',
 /**
  * Create Announcement (Admin or Teacher for assigned room)
  */
-announcementRouter.post('/:nurseryId/announcements', requireNurseryRole(['admin', 'teacher']), (req: AuthenticatedRequest, res) => {
+announcementRouter.post('/:nurseryId/announcements', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
   const user = req.user!;
   const role = req.membership!.role;

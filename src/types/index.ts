@@ -75,6 +75,9 @@ export interface Child {
   medical_notes?: string;
   emergency_contact_name?: string;
   emergency_contact_phone?: string;
+  home_label?: string | null;
+  home_lat?: number | null;
+  home_lng?: number | null;
   classroom_name?: string;
   parents_names?: string;
   created_at: string;

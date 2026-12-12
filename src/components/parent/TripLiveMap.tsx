@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { apiFetch } from '../../services/api';
+import { formatArabicTime } from '../../utils/format';
 import { Bus, Home, Navigation, PlayCircle, RefreshCw, ShieldCheck, Clock } from 'lucide-react';
 
 interface TripChild {
@@ -258,7 +259,7 @@ export const TripLiveMap: React.FC<{ nurseryId: string; childId?: string; childN
               {status === 'arrived' ? 'وصلت — تم تسليم الأطفال' : 'في الطريق'}
             </div>
             <div className="text-[10px] text-neutral-400 mt-1">
-              {data.trip.startedAt ? `بدأت ${new Date(data.trip.startedAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}` : ''}
+              {data.trip.startedAt ? `بدأت ${formatArabicTime(data.trip.startedAt)}` : ''}
             </div>
           </div>
           <div className="bg-white rounded-xl border border-neutral-200 p-4">

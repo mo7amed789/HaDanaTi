@@ -1,4 +1,4 @@
-import { AppException, Env, Row, all, audit, isBlank, isUniqueViolation, newId, nowIso, one, run, todayUtc } from './env';
+import { AppException, Env, Row, all, audit, isBlank, isUniqueViolation, newId, nextInvoiceNumber, nowIso, one, run, todayUtc } from './env';
 import { NurseryContext } from './security';
 import { calculateNetPaid, computeInvoiceBalance, formatEgp } from './rules';
 import { optionalText, requireEnum, requireIntRange, requireIsoDate, requireText } from './validation';
@@ -71,9 +71,7 @@ export async function createInvoice(env: Env, ctx: NurseryContext, body: Body) {
   if (!exists) throw AppException.notFound('الطفل غير موجود في هذه الحضانة');
 
   const ym = yearMonth();
-  let countRow = await one<{ c: number }>(env, 'SELECT COUNT(*) AS c FROM child_fee_invoices WHERE nursery_id = ?', ctx.nurseryId);
-  let count = Number(countRow?.c ?? 0) + 1;
-  let invoiceNumber = `INV-${ym}-${String(count).padStart(4, '0')}`;
+  let invoiceNumber = await nextInvoiceNumber(env, ym);
   const id = newId('inv');
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
@@ -83,7 +81,7 @@ export async function createInvoice(env: Env, ctx: NurseryContext, body: Body) {
         id, ctx.nurseryId, childId, invoiceNumber, title, amount, dueDate, nowIso());
       break;
     } catch (e) {
-      if (isUniqueViolation(e) && attempt < 4) { count++; invoiceNumber = `INV-${ym}-${String(count).padStart(4, '0')}`; continue; }
+      if (isUniqueViolation(e) && attempt < 4) { invoiceNumber = await nextInvoiceNumber(env, ym); continue; }
       throw e;
     }
   }

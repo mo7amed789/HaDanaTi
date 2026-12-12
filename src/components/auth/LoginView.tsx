@@ -1,7 +1,8 @@
 import { useDaylight } from '../common/DaylightTheme';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { ArrowLeft, Heart, BookOpen, Eye, EyeOff, Sprout, Smartphone } from 'lucide-react';
+import { ArrowLeft, Heart, BookOpen, Eye, EyeOff, Sprout, Smartphone, ShieldCheck } from 'lucide-react';
+import { IDLE_MINUTES, clearActivity, takeIdleNotice } from '../../utils/idleSession';
 import { BrandLogo } from '../common/Brand';
 import { SkyScene } from '../common/SkyScene';
 import { validateLoginIdentifier } from '../../utils/validation';
@@ -14,6 +15,14 @@ export const LoginView: React.FC<{ onRegister?: () => void }> = ({ onRegister })
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    clearActivity();
+    if (takeIdleNotice()) {
+      setNotice(`تم تسجيل خروجك تلقائيًا لحماية حسابك، بعد ${IDLE_MINUTES} دقيقة من عدم النشاط.`);
+    }
+  }, []);
 
   const trimmedId = identifier.trim();
   const idCheck = trimmedId ? validateLoginIdentifier(trimmedId) : null;
@@ -45,7 +54,7 @@ export const LoginView: React.FC<{ onRegister?: () => void }> = ({ onRegister })
     <div className="login-layout">
       <section className="login-story">
         <span className="eyebrow">{daylight.welcome}</span>
-        <h1>كل يوم صغير،<br /><span>خطوة كبيرة.</span></h1>
+        <h1>كل يوم صغير،{' '}<br /><span>خطوة كبيرة.</span></h1>
         <p>نقرّبك من تفاصيل يوم طفلك، ونجعل إدارة الحضانة أسهل؛ لتبقى المساحة الأكبر للرعاية واللعب والتعلّم.</p>
         <SkyScene className="login-art" />
         <div className="story-features"><span><Heart size={18} /> متابعة باهتمام</span><span><BookOpen size={18} /> تعلّم ولحظات جميلة</span><span><Sprout size={18} /> تواصل يجمعنا</span></div>
@@ -53,6 +62,7 @@ export const LoginView: React.FC<{ onRegister?: () => void }> = ({ onRegister })
       <section className="login-card" aria-labelledby="login-heading">
         <span className="icon-tile mint"><Sprout /></span>
         <h2 id="login-heading">أهلًا بعودتك!</h2><p className="muted">سجّل دخولك برقم الموبايل المصري لمتابعة يوم طفلك وإدارة الحضانة.</p>
+        {notice && <div className="session-notice" role="status"><ShieldCheck size={17} /><span>{notice}</span></div>}
         {error && <div className="form-error" role="alert">{error}</div>}
         <form id="login-form" onSubmit={signIn} className="login-form" aria-busy={loading} noValidate>
           <div>
