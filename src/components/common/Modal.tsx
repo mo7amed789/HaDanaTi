@@ -15,5 +15,15 @@ export function Modal({ children, onClose, label }: { children: React.ReactNode;
       if (trigger?.isConnected) trigger.focus();
     };
   }, []);
-  return <dialog ref={ref} aria-label={label} className="nursery-dialog fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4" onCancel={event => { event.preventDefault(); onClose(); }}>{children}</dialog>;
+  return (
+    <dialog
+      ref={ref}
+      aria-label={label}
+      className="nursery-dialog fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4"
+      onMouseDown={(event) => { if (event.target === ref.current) onClose(); }}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+    >
+      {children}
+    </dialog>
+  );
 }

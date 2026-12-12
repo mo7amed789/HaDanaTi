@@ -1,8 +1,18 @@
 import type { Request, Response, NextFunction } from 'express';
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { db } from '../db/database';
 
-export const JWT_SECRET = process.env.JWT_SECRET || 'hadanaty-super-secure-jwt-secret-cairo-2026';
+function resolveJwtSecret(): string {
+  const configured = process.env.JWT_SECRET?.trim();
+  if (configured && configured.length >= 32) return configured;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be configured with at least 32 characters in production.');
+  }
+  return configured || crypto.randomBytes(32).toString('hex');
+}
+
+export const JWT_SECRET = resolveJwtSecret();
 
 export interface AuthenticatedUser {
   id: string;
@@ -209,7 +219,7 @@ export function logAudit(
   details: Record<string, unknown> = {}
 ) {
   try {
-    const id = `audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+    const id = `audit-${crypto.randomUUID()}`;
     const now = new Date().toISOString();
     db.prepare(`
       INSERT INTO audit_logs (id, nursery_id, user_id, action, entity_type, entity_id, details_json, created_at)

@@ -99,6 +99,22 @@ export function initDatabase() {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS nursery_settings (
+      nursery_id TEXT PRIMARY KEY,
+      monthly_child_fee_piastres INTEGER NOT NULL DEFAULT 0,
+      proration_enabled INTEGER NOT NULL DEFAULT 1,
+      invoice_due_day INTEGER NOT NULL DEFAULT 1,
+      workdays_json TEXT NOT NULL DEFAULT '[0,1,2,3,4]',
+      holidays_json TEXT NOT NULL DEFAULT '[]',
+      timezone TEXT NOT NULL DEFAULT 'Africa/Cairo',
+      attendance_start_time TEXT NOT NULL DEFAULT '07:00',
+      attendance_end_time TEXT NOT NULL DEFAULT '16:00',
+      allow_late_attendance INTEGER NOT NULL DEFAULT 1,
+      allow_parent_pickup INTEGER NOT NULL DEFAULT 1,
+      notification_preferences_json TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS teacher_classroom_assignments (
       id TEXT PRIMARY KEY,
       nursery_id TEXT NOT NULL REFERENCES nurseries(id) ON DELETE CASCADE,
@@ -259,6 +275,22 @@ export function initDatabase() {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS notifications (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      nursery_id TEXT REFERENCES nurseries(id) ON DELETE CASCADE,
+      type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      target_tab TEXT,
+      entity_type TEXT,
+      entity_id TEXT,
+      read_at TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications(user_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications(user_id, read_at, created_at);
+
     CREATE TABLE IF NOT EXISTS trips (
       id TEXT PRIMARY KEY,
       nursery_id TEXT NOT NULL REFERENCES nurseries(id) ON DELETE CASCADE,
@@ -294,12 +326,30 @@ export function initDatabase() {
 
     CREATE INDEX IF NOT EXISTS idx_trip_positions_trip ON trip_positions(trip_id, recorded_at);
     CREATE INDEX IF NOT EXISTS idx_trip_children_child ON trip_children(child_id);
+
+    -- Query indexes for the most frequent lookups (performance only, no schema change)
+    CREATE INDEX IF NOT EXISTS idx_attendance_nursery_date ON attendance_records(nursery_id, date);
+    CREATE INDEX IF NOT EXISTS idx_children_room_status ON children(nursery_id, classroom_id, status);
+    CREATE INDEX IF NOT EXISTS idx_invoices_status_due ON child_fee_invoices(nursery_id, status, due_date);
+    CREATE INDEX IF NOT EXISTS idx_invoices_child ON child_fee_invoices(child_id);
+    CREATE INDEX IF NOT EXISTS idx_payments_invoice ON child_fee_payments(invoice_id);
+    CREATE INDEX IF NOT EXISTS idx_audit_nursery_created ON audit_logs(nursery_id, created_at);
   `);
 
   // saved home location for the live trip feature (additive, safe on existing DBs)
   ensureColumn('children', 'home_lat', 'REAL');
   ensureColumn('children', 'home_lng', 'REAL');
   ensureColumn('children', 'home_label', 'TEXT');
+  ensureColumn('children', 'monthly_fee_override_piastres', 'INTEGER');
+  ensureColumn('children', 'idempotency_key', 'TEXT');
+  ensureColumn('classrooms', 'is_active', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('classrooms', 'idempotency_key', 'TEXT');
+  ensureColumn('child_fee_invoices', 'billing_period', 'TEXT');
+  ensureColumn('child_fee_invoices', 'is_automatic', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('child_fee_invoices', 'period_start', 'TEXT');
+  ensureColumn('child_fee_invoices', 'period_end', 'TEXT');
+  ensureColumn('daily_reports', 'is_archived', 'INTEGER NOT NULL DEFAULT 0');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_classrooms_nursery_idempotency ON classrooms(nursery_id, idempotency_key); CREATE UNIQUE INDEX IF NOT EXISTS idx_children_nursery_idempotency ON children(nursery_id, idempotency_key); CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_child_billing_period ON child_fee_invoices(nursery_id, child_id, billing_period);');
 
   seedDefaultData();
 }

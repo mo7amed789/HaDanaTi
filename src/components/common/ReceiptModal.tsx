@@ -42,7 +42,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ nurseryId, receiptNu
               <Printer className="w-3.5 h-3.5" />
               <span>طباعة</span>
             </button>
-            <buttonaria-label="إغلاق"
+            <button aria-label="إغلاق"
               onClick={onClose}
               className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
             >

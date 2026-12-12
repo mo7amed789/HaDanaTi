@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>حضانتي — مخطط قاعدة البيانات (ERD)</title>
+<style>
+  :root { color-scheme: dark; --line: #1e2b45; --muted: #93a6c4; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #0b1220;
+    color: #e7eefc;
+    font-family: "Segoe UI", Tahoma, system-ui, sans-serif;
+  }
+  header { padding: 22px 26px 12px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0 0 6px; font-size: 21px; }
+  p.sub { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    font-size: 13px; color: #b6c6df; padding: 14px 26px;
+    border-bottom: 1px solid var(--line); align-items: center;
+  }
+  .legend b { color: #e7eefc; }
+  .zoom { margin-inline-start: auto; display: flex; gap: 6px; align-items: center; }
+  .zoom button {
+    background: #16233c; color: #e7eefc; border: 1px solid #35507d;
+    border-radius: 8px; padding: 5px 10px; font-size: 13px; cursor: pointer;
+    font-family: inherit;
+  }
+  .zoom button:hover { background: #1d2f4f; }
+  .zoom span { min-width: 44px; text-align: center; color: var(--muted); }
+  main { padding: 8px 26px 30px; }
+  section { margin-top: 26px; }
+  section h2 {
+    font-size: 16px; margin: 0 0 4px; padding-inline-start: 10px;
+    border-inline-start: 3px solid #3d5a8a;
+  }
+  section p.note { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+  .card {
+    background: radial-gradient(circle at 25% 0%, #14203a 0%, #0d1526 60%);
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; overflow: auto; max-height: 78vh;
+  }
+  .mermaid { display: block; }
+  .mermaid svg { max-width: none !important; }
+  footer { padding: 6px 26px 30px; color: #7f92b0; font-size: 12px; line-height: 1.8; }
+  code { background: #16233c; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>حضانتي — مخطط قاعدة البيانات (ERD)</h1>
+  <p class="sub">
+    23 جدول في SQLite. الحقول بأسماء الأعمدة الحقيقية من <code>server/db/database.ts</code>.
+    المخطط مقسوم 4 أقسام حسب     المجال: رسم عام للعلاقات، ثم 4 أقسام فيها كل السمات.
+  </p>
+</header>
+
+<div class="legend">
+  <span><b>PK</b> مفتاح أساسي</span>
+  <span><b>FK</b> مفتاح أجنبي</span>
+  <span><b>UK</b> قيمة فريدة</span>
+  <span>الرمز <b>||--o{</b> يعني واحد إلى متعدد</span>
+  <div class="zoom">
+    <button id="zoomOut" type="button">− تصغير</button>
+    <span id="zoomLevel">100%</span>
+    <button id="zoomIn" type="button">تكبير +</button>
+    <button id="zoomFit" type="button">ملاءمة</button>
+  </div>
+</div>
+
+<main>
+  <section>
+    <h2>1 — الرسم العام: العلاقات فقط</h2>
+    <p class="note">كل الجداول وأسماء العلاقات بدون سمات، لتشوف الصورة كاملة في شاشة واحدة.</p>
+    <div class="card">
+<pre class="mermaid">
+erDiagram
+    users ||--o{ nursery_memberships : "عضوية"
+    nurseries ||--o{ nursery_memberships : "لها أعضاء"
+    nurseries ||--|| nursery_subscriptions : "اشتراك واحد"
+    saas_plans ||--o{ nursery_subscriptions : "الباقة"
+    nurseries ||--o{ subscription_payments : "تحصيل المنصة"
+    users ||--o{ subscription_payments : "سجلها"
+    nurseries ||--o{ classrooms : "فصول"
+    users ||--o{ teacher_classroom_assignments : "معلم"
+    classrooms ||--o{ teacher_classroom_assignments : "به معلمون"
+    classrooms ||--o{ children : "أطفال"
+    children ||--o{ parent_child_links : "له أولياء"
+    users ||--o{ parent_child_links : "ولي أمر"
+    children ||--o{ authorized_pickups : "مصرح لهم"
+    children ||--o{ attendance_records : "حضور يومي"
+    classrooms ||--o{ attendance_records : "داخل الفصل"
+    children ||--o{ daily_reports : "تقرير يومي"
+    users ||--o{ daily_reports : "كتبه المعلم"
+    children ||--o{ absence_notices : "إخطار غياب"
+    children ||--o{ contact_change_requests : "طلب تحديث"
+    children ||--o{ child_fee_invoices : "فواتير"
+    child_fee_invoices ||--o{ child_fee_payments : "مدفوعات"
+    users ||--o{ child_fee_payments : "استلمها"
+    nurseries ||--o{ announcements : "إعلانات"
+    classrooms ||--o{ announcements : "إعلان فصل"
+    announcements ||--o{ announcement_reads : "قراءات"
+    users ||--o{ announcement_reads : "قرأ"
+    nurseries ||--o{ audit_logs : "سجل"
+    users ||--o{ audit_logs : "أنشأ الحدث"
+    nurseries ||--o{ trips : "رحلات"
+    users ||--o{ trips : "سواق"
+    trips ||--o{ trip_children : "أطفال الرحلة"
+    children ||--o{ trip_children : "داخل الرحلة"
+    trips ||--o{ trip_positions : "نقاط المسار"
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>2 — المنصة والاشتراكات (6 جداول)</h2>
+    <p class="note">
+      <code>users</code> مشترك بين كل الحضانات. <code>nursery_memberships</code> تربط المستخدم بدوره في حضانة معينة.
+      <code>classrooms</code> و<code>children</code> (في القسم التالي) ترتبط بـ <code>nurseries(id)</code>.
+    </p>
+    <div class="card">
+<pre class="mermaid">
+erDiagram
+    users["users — المستخدمون"] {
+        TEXT id PK
+        TEXT email UK
+        TEXT password_hash
+        TEXT full_name
+        TEXT phone
+        INTEGER is_platform_owner
+        TEXT created_at
+    }
+    nurseries["nurseries — الحضانات"] {
+        TEXT id PK
+        TEXT name
+        TEXT subdomain UK
+        TEXT phone
+        TEXT address
+        TEXT city
+        TEXT status
+        TEXT created_at
+    }
+    nursery_memberships["nursery_memberships — العضوية"] {
+        TEXT id PK
+        TEXT user_id FK
+        TEXT nursery_id FK
+        TEXT role
+        INTEGER is_active
+        TEXT created_at
+    }
+    saas_plans["saas_plans — الباقات"] {
+        TEXT id PK
+        TEXT name
+        INTEGER max_children
+        INTEGER monthly_price_piastres
+        INTEGER is_active
+    }
+    nursery_subscriptions["nursery_subscriptions — الاشتراك"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT plan_id FK
+        TEXT status
+        TEXT start_date
+        TEXT current_period_end
+        TEXT created_at
+    }
+    subscription_payments["subscription_payments — تحصيل المنصة"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        INTEGER amount_piastres
+        TEXT payment_date
+        TEXT payment_method
+        TEXT reference_no
+        TEXT notes
+        TEXT created_by_user_id FK
+        TEXT created_at
+    }
+
+    users ||--o{ nursery_memberships : "عضوية"
+    nurseries ||--o{ nursery_memberships : "لها أعضاء"
+    users ||--o{ subscription_payments : "سجل التحصيل"
+    nurseries ||--o{ subscription_payments : "تحصيل"
+    nurseries ||--|| nursery_subscriptions : "اشتراك واحد"
+    saas_plans ||--o{ nursery_subscriptions : "الباقة"
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>3 — الفصول والأطفال (5 جداول)</h2>
+    <p class="note">
+      الطفل ينتمي لفصل واحد. ولي الأمر قد يكون له أكثر من طفل، والطفل قد يكون له أكثر من ولي.
+      <code>authorized_pickups</code> تحفظ المصرح لهم بالاستلام.
+    </p>
+    <div class="card">
+<pre class="mermaid">
+erDiagram
+    classrooms["classrooms — الفصول"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT name
+        INTEGER capacity
+        INTEGER min_age_months
+        INTEGER max_age_months
+        TEXT created_at
+    }
+    teacher_classroom_assignments["teacher_classroom_assignments — معلم لفصل"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT teacher_user_id FK
+        TEXT classroom_id FK
+        TEXT assigned_at
+    }
+    children["children — الأطفال"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT classroom_id FK
+        TEXT first_name
+        TEXT last_name
+        TEXT date_of_birth
+        TEXT gender
+        TEXT enrollment_date
+        TEXT status
+        TEXT allergies
+        TEXT medical_notes
+        TEXT emergency_contact_name
+        TEXT emergency_contact_phone
+        REAL home_lat
+        REAL home_lng
+        TEXT home_label
+        TEXT created_at
+    }
+    parent_child_links["parent_child_links — ولي الأمر والطفل"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT parent_user_id FK
+        TEXT child_id FK
+        TEXT relationship
+        TEXT created_at
+    }
+    authorized_pickups["authorized_pickups — المصرح لهم"] {
+        TEXT id PK
+        TEXT child_id FK
+        TEXT nursery_id FK
+        TEXT name
+        TEXT relationship
+        TEXT phone
+        TEXT national_id
+        INTEGER is_primary
+        TEXT created_at
+    }
+
+    classrooms ||--o{ teacher_classroom_assignments : "به معلمون"
+    classrooms ||--o{ children : "أطفال"
+    children ||--o{ parent_child_links : "له أولياء"
+    children ||--o{ authorized_pickups : "مصرح لهم"
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>4 — الحضور والتقارير والتواصل (7 جداول)</h2>
+    <p class="note">
+      <code>attendance_records</code> و<code>daily_reports</code> فيهما قيد فريد: طفل واحد + يوم واحد.
+      <code>audit_logs</code> هو سجل النشاط.
+    </p>
+    <div class="card">
+<pre class="mermaid">
+erDiagram
+    attendance_records["attendance_records — الحضور"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT child_id FK
+        TEXT classroom_id FK
+        TEXT date
+        TEXT status
+        TEXT check_in_time
+        TEXT check_out_time
+        TEXT pickup_person_name
+        TEXT checked_out_by_user_id FK
+        TEXT notes
+        TEXT created_at
+    }
+    daily_reports["daily_reports — التقرير اليومي"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT child_id FK
+        TEXT classroom_id FK
+        TEXT date
+        TEXT mood
+        TEXT meals_summary
+        INTEGER nap_minutes
+        TEXT activities_summary
+        TEXT individual_notes
+        TEXT teacher_user_id FK
+        TEXT published_at
+    }
+    absence_notices["absence_notices — إخطار الغياب"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT child_id FK
+        TEXT parent_user_id FK
+        TEXT start_date
+        TEXT end_date
+        TEXT reason
+        TEXT status
+        TEXT created_at
+    }
+    contact_change_requests["contact_change_requests — طلب تحديث بيانات"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT child_id FK
+        TEXT parent_user_id FK
+        TEXT requested_data_json
+        TEXT status
+        TEXT reviewed_by_user_id FK
+        TEXT review_notes
+        TEXT created_at
+    }
+    announcements["announcements — الإعلانات"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT classroom_id FK
+        TEXT title
+        TEXT content
+        TEXT author_user_id FK
+        TEXT created_at
+    }
+    announcement_reads["announcement_reads — قراءة الإعلان"] {
+        TEXT id PK
+        TEXT announcement_id FK
+        TEXT user_id FK
+        TEXT read_at
+    }
+    audit_logs["audit_logs — سجل النشاط"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT user_id FK
+        TEXT action
+        TEXT entity_type
+        TEXT entity_id
+        TEXT details_json
+        TEXT created_at
+    }
+
+    attendance_records ||--o{ daily_reports : "نفس اليوم"
+    attendance_records ||--o{ absence_notices : "لا يحدث مع غياب"
+    announcements ||--o{ announcement_reads : "قراءات"
+    contact_change_requests ||--o{ audit_logs : "يُراجع"
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>5 — المال والنقل (5 جداول)</h2>
+    <p class="note">
+      الفاتورة لها مدفوعات كثيرة. السداد يُلغى بسطر عكسي (<code>is_reversal</code>) ولا يُحذف.
+      <code>trip_positions</code> تُحذف بعد 24 ساعة من نهاية الرحلة.
+    </p>
+    <div class="card">
+<pre class="mermaid">
+erDiagram
+    child_fee_invoices["child_fee_invoices — فواتير الرسوم"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT child_id FK
+        TEXT invoice_number UK
+        TEXT title
+        INTEGER amount_piastres
+        TEXT due_date
+        TEXT status
+        TEXT created_at
+    }
+    child_fee_payments["child_fee_payments — السداد"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT invoice_id FK
+        TEXT receipt_number UK
+        INTEGER amount_piastres
+        TEXT payment_date
+        TEXT payment_method
+        TEXT reference_no
+        TEXT recorded_by_user_id FK
+        INTEGER is_reversal
+        TEXT reversal_reason
+        TEXT created_at
+    }
+    trips["trips — رحلات الحافلة"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT driver_user_id FK
+        TEXT vehicle_label
+        TEXT status
+        TEXT direction
+        TEXT started_at
+        TEXT ended_at
+        TEXT created_at
+    }
+    trip_children["trip_children — أطفال الرحلة"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT trip_id FK
+        TEXT child_id FK
+        REAL home_lat
+        REAL home_lng
+        TEXT home_label
+    }
+    trip_positions["trip_positions — نقاط المسار"] {
+        TEXT id PK
+        TEXT nursery_id FK
+        TEXT trip_id FK
+        REAL lat
+        REAL lng
+        TEXT recorded_at
+        TEXT source
+    }
+
+    child_fee_invoices ||--o{ child_fee_payments : "مدفوعات"
+    trips ||--o{ trip_children : "أطفال الرحلة"
+    trips ||--o{ trip_positions : "نقاط المسار"
+</pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+  ملف عرض فقط. المصدر الرسمي للجداول هو <code>server/db/database.ts</code>.
+  يحتاج الاتصال بالإنترنت لتحميل مكتبة الرسم (Mermaid).
+</footer>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'dark',
+    securityLevel: 'loose',
+    er: { useMaxWidth: false, minEntityWidth: 100, entityPadding: 14, layoutDirection: 'TB' },
+    themeVariables: {
+      background: '#0d1526',
+      primaryColor: '#16233c',
+      primaryTextColor: '#e7eefc',
+      primaryBorderColor: '#3d5a8a',
+      lineColor: '#5b7bb0',
+      tertiaryColor: '#101a2e',
+      fontSize: '14px'
+    }
+  });
+
+  // Render, then pin every diagram to its natural size so text stays readable
+  // inside the scrolling card instead of being squashed to the card width.
+  await mermaid.run({ querySelector: '.mermaid' });
+  for (const svg of document.querySelectorAll('.mermaid svg')) {
+    const box = svg.viewBox.baseVal;
+    svg.removeAttribute('style');
+    svg.setAttribute('width', String(Math.ceil(box.width)));
+    svg.setAttribute('height', String(Math.ceil(box.height)));
+  }
+
+  // Zoom: CSS zoom keeps the layout correct, so scrolling still works.
+  // Every diagram keeps its own factor, so "ملاءمة" can fit each one to its card.
+  const blocks = [...document.querySelectorAll('.mermaid')];
+  const label = document.getElementById('zoomLevel');
+  let zoom = 1;
+
+  function apply() {
+    for (const el of blocks) {
+      el.style.zoom = String(el.dataset.zoom || zoom);
+    }
+    const shown = Number(blocks[0]?.dataset.zoom || zoom);
+    label.textContent = Math.round(shown * 100) + '%';
+  }
+
+  document.getElementById('zoomIn').addEventListener('click', () => {
+    zoom = Math.min(2.4, zoom + 0.2);
+    blocks.forEach((el) => delete el.dataset.zoom);
+    apply();
+  });
+
+  document.getElementById('zoomOut').addEventListener('click', () => {
+    zoom = Math.max(0.3, zoom - 0.2);
+    blocks.forEach((el) => delete el.dataset.zoom);
+    apply();
+  });
+
+  document.getElementById('zoomFit').addEventListener('click', () => {
+    for (const el of blocks) {
+      const card = el.closest('.card');
+      const svg = el.querySelector('svg');
+      if (!card || !svg) continue;
+      const natural = svg.getBoundingClientRect().width / (Number(el.style.zoom) || 1);
+      const ratio = Math.min(1, (card.clientWidth - 36) / natural);
+      el.dataset.zoom = ratio.toFixed(3);
+      el.style.zoom = el.dataset.zoom;
+    }
+    apply();
+  });
+
+  // Drag to pan inside a diagram card.
+  for (const card of document.querySelectorAll('.card')) {
+    let dragging = false, startX = 0, startY = 0, startLeft = 0, startTop = 0;
+    card.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      startX = e.clientX; startY = e.clientY;
+      startLeft = card.scrollLeft; startTop = card.scrollTop;
+      card.style.cursor = 'grabbing';
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      card.scrollLeft = startLeft - (e.clientX - startX);
+      card.scrollTop = startTop - (e.clientY - startY);
+    });
+    const stop = () => { dragging = false; card.style.cursor = 'grab'; };
+    card.addEventListener('pointerup', stop);
+    card.addEventListener('pointerleave', stop);
+    card.style.cursor = 'grab';
+  }
+</script>
+</body>
+</html>

@@ -1,8 +1,17 @@
 import { Modal } from '../common/Modal';
+import { Toast } from '../common/Toast';
 import React, { useState, useEffect } from 'react';
 import type { Nursery } from '../../types';
 import { apiFetch } from '../../services/api';
 import { Building2, Plus, DollarSign, Users, ShieldAlert, CheckCircle, Clock } from 'lucide-react';
+import {
+  isValidEmail,
+  normalizeEmail,
+  validateEgyptMobileField,
+  validatePasswordStrength,
+  validateSubdomain,
+  validateTextField,
+} from '../../utils/validation';
 
 interface SaaSPlan {
   id: string;
@@ -48,7 +57,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
     adminName: '',
     adminEmail: '',
     adminPhone: '',
-    adminPassword: 'Password123!',
+    adminPassword: '',
   });
 
   // Record Subscription Payment Modal State
@@ -90,12 +99,34 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
 
   const handleCreateNursery = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nameCheck = validateTextField(newNursery.name, 'اسم الحضانة', { required: true, min: 2, max: 120 });
+    if (!nameCheck.ok) { setError(nameCheck.error); return; }
+    const subCheck = validateSubdomain(newNursery.subdomain);
+    if (!subCheck.ok) { setError(subCheck.error); return; }
+    const adminNameCheck = validateTextField(newNursery.adminName, 'اسم المدير', { required: true, min: 2, max: 100 });
+    if (!adminNameCheck.ok) { setError(adminNameCheck.error); return; }
+    if (!isValidEmail(newNursery.adminEmail)) { setError('البريد الإلكتروني للمدير غير صالح'); return; }
+    if (newNursery.adminPhone.trim()) {
+      const phoneCheck = validateEgyptMobileField(newNursery.adminPhone, 'رقم موبايل المدير', false);
+      if (!phoneCheck.ok) { setError(phoneCheck.error); return; }
+    }
+    if (newNursery.adminPassword.trim()) {
+      const passCheck = validatePasswordStrength(newNursery.adminPassword, 8, 'كلمة مرور المدير');
+      if (!passCheck.ok) { setError(passCheck.error); return; }
+    }
+
     setError('');
     setMessage('');
     try {
       await apiFetch('/api/platform/nurseries', {
         method: 'POST',
-        body: JSON.stringify(newNursery),
+        body: JSON.stringify({
+          ...newNursery,
+          name: nameCheck.value,
+          subdomain: subCheck.value ?? '',
+          adminName: adminNameCheck.value,
+          adminEmail: normalizeEmail(newNursery.adminEmail),
+        }),
       });
       setMessage('تم إنشاء الحضانة وتعيين المدير بنجاح');
       setShowCreateModal(false);
@@ -107,17 +138,23 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
 
   const handleRecordSubscriptionPayment = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!paymentData.nurseryId) { setError('اختر الحضانة أولاً'); return; }
+    const amountEgp = parseFloat(paymentData.amountEgp);
+    if (!Number.isFinite(amountEgp) || amountEgp < 1) { setError('المبلغ يجب أن يكون 1 جنيه مصري على الأقل'); return; }
+    const refCheck = validateTextField(paymentData.referenceNo, 'رقم الإيصال / المرجع', { required: true, min: 2, max: 100 });
+    if (!refCheck.ok) { setError(refCheck.error); return; }
+
     setError('');
     setMessage('');
     try {
-      const amountPiastres = Math.round(parseFloat(paymentData.amountEgp) * 100);
+      const amountPiastres = Math.round(amountEgp * 100);
       await apiFetch('/api/platform/subscription-payments', {
         method: 'POST',
         body: JSON.stringify({
           nurseryId: paymentData.nurseryId,
           amountPiastres,
           paymentMethod: paymentData.paymentMethod,
-          referenceNo: paymentData.referenceNo,
+          referenceNo: refCheck.value,
           notes: paymentData.notes,
         }),
       });
@@ -163,11 +200,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
         </div>
       </div>
 
-      {message && (
-        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
-          {message}
-        </div>
-      )}
+      {message && <Toast message={message} onClose={() => setMessage('')} />}
 
       {error && (
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">

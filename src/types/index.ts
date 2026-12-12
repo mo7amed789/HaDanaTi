@@ -18,6 +18,18 @@ export interface User {
   }>;
 }
 
+export interface Notification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  targetTab?: string | null;
+  entityType?: string | null;
+  entityId?: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
 export interface Nursery {
   id: string;
   name: string;

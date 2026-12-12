@@ -1,9 +1,11 @@
-import { DaylightIndicator, useDaylight } from './DaylightTheme';
-import React, { useState } from 'react';
+import { useDaylight } from './DaylightTheme';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { DemoAccountSwitcher } from './DemoAccountSwitcher';
 import { WeatherForecast } from './WeatherForecast';
-import { Baby, Building2, LayoutDashboard, Users, BookOpen, CalendarCheck, Wallet, Megaphone, Heart, FileText, MessageCircle, LogOut, Menu, X, Sprout, Sun, ChevronDown, Bus, MapPin } from 'lucide-react';
+import { Building2, LayoutDashboard, Users, BookOpen, CalendarCheck, Wallet, Megaphone, Heart, FileText, MessageCircle, LogOut, Menu, X, ChevronDown, Bus, MapPin, Settings } from 'lucide-react';
+import { BrandLogo } from './Brand';
+import { cairoDate } from '../../utils/daylight';
+import { NotificationBell } from './NotificationBell';
 
 export const Navbar: React.FC<{ currentTab: string; onTabChange: (tab: string) => void }> = ({ currentTab, onTabChange }) => {
   const { user, logout, switchMembership } = useAuth();
@@ -11,6 +13,26 @@ export const Navbar: React.FC<{ currentTab: string; onTabChange: (tab: string) =
   const [mobileOpen, setMobileOpen] = useState(false);
   const [membershipOpen, setMembershipOpen] = useState(false);
   const [accountError, setAccountError] = useState('');
+  const membershipRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!membershipOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (membershipRef.current && !membershipRef.current.contains(event.target as Node)) {
+        setMembershipOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMembershipOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [membershipOpen]);
+
   if (!user) return null;
   const owner = user.isPlatformOwner && !user.activeMembership;
   const role = user.activeMembership?.role;
@@ -25,6 +47,7 @@ export const Navbar: React.FC<{ currentTab: string; onTabChange: (tab: string) =
     { id: 'admin_attendance', label: 'الحضور والانصراف', icon: CalendarCheck },
     { id: 'admin_billing', label: 'المصروفات والإيصالات', icon: Wallet },
     { id: 'admin_announcements', label: 'الإعلانات والطلبات', icon: Megaphone },
+    { id: 'admin_settings', label: 'الإعدادات والفريق', icon: Settings },
   ] : role === 'teacher' ? [
     { id: 'teacher_attendance', label: 'الحضور والانصراف', icon: CalendarCheck },
     { id: 'teacher_reports', label: 'التقارير اليومية', icon: BookOpen },
@@ -39,28 +62,51 @@ export const Navbar: React.FC<{ currentTab: string; onTabChange: (tab: string) =
     { id: 'parent_announcements', label: 'إعلانات الحضانة', icon: Megaphone },
   ];
   const roleLabel = owner ? 'إدارة المنصة' : role === 'admin' ? 'إدارة الحضانة' : role === 'teacher' ? 'المعلمة' : role === 'driver' ? 'السائق' : 'ولي الأمر';
+  const hasMultipleMemberships = (user.memberships?.length ?? 0) > 1;
   function navigate(id: string) { onTabChange(id); setMobileOpen(false); window.scrollTo({ top: 0, behavior: 'instant' }); }
-  const nav = <>{links.map(({ id, label, icon: Icon }) => <button key={id} className={`nav-link ${currentTab === id ? 'active' : ''}`} aria-current={currentTab === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={21} /><span>{label}</span>{currentTab === id && <span className="active-dot" />}</button>)}</>;
+  const nav = <>{links.map(({ id, label, icon: Icon }) => <button key={id} className={`nav-link ${currentTab === id ? 'active' : ''}`} aria-current={currentTab === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={20} /><span>{label}</span>{currentTab === id && <span className="active-dot" />}</button>)}</>;
   return <>
     <a className="skip-link" href="#main-content">انتقل إلى المحتوى</a>
     <aside className="app-sidebar no-print">
-      <button className="brand" onClick={() => navigate(links[0].id)} aria-label="حضانتي، الصفحة الرئيسية"><span className="brand-mark"><Baby /></span><span>حضانتي<small>نكبر معًا، باهتمام</small></span></button>
-      <div className="sidebar-context"><span className="eyebrow">مساحتك اليومية</span><strong>{user.activeMembership?.nurseryName || 'إدارة منصة حضانتي'}</strong><span className="role-badge">{roleLabel}</span></div>
+    <button className="brand" onClick={() => navigate(links[0].id)} aria-label="حضانتي، الصفحة الرئيسية"><BrandLogo /></button>
+      <div className="sidebar-context"><span className="eyebrow">مساحة العمل</span><strong>{user.activeMembership?.nurseryName || 'إدارة منصة حضانتي'}</strong><span className="role-badge">{roleLabel}</span></div>
       <nav aria-label="القائمة الرئيسية">{nav}</nav>
-      <div className="sidebar-note"><span className="icon-tile peach"><Sprout /></span><strong>كل اهتمام يصنع فرقًا</strong><p>تفاصيل صغيرة اليوم،<br />وذكريات جميلة للغد.</p><span className="flower-mark" aria-hidden="true">✳</span></div>
       <div className="sidebar-footer">صُنع لأيام مليئة بالحياة <Heart size={14} /></div>
     </aside>
     <header className="app-topbar no-print">
-      <div className="topbar-title"><span className="mobile-brand"><Baby size={25} /> حضانتي</span><span className="desktop-greeting"><DaylightIndicator /> {daylight.greeting}</span><time className="topbar-date" dateTime={new Date().toISOString().slice(0, 10)}>{new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date())}</time></div>
+      <div className="topbar-title"><span className="mobile-brand"><BrandLogo className="brand-logo-sm" /></span><span className="desktop-greeting">{daylight.greeting}</span><time className="topbar-date" dateTime={cairoDate()}>{new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date())}</time></div>
       <div className="topbar-weather"><WeatherForecast compact /></div><div className="topbar-actions">
+        <NotificationBell onNavigate={navigate} />
         <div className="profile-chip"><span className="profile-avatar">{user.fullName.charAt(0)}</span><span><strong>{user.fullName}</strong><small>{roleLabel}</small></span></div>
         <button className="mobile-menu-button secondary-button" onClick={() => setMobileOpen(!mobileOpen)} aria-expanded={mobileOpen} aria-controls="mobile-navigation">{mobileOpen ? <X size={20} /> : <Menu size={20} />}<span>{mobileOpen ? 'إغلاق' : 'القائمة'}</span></button>
-        <button className="logout-button" onClick={logout} aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut size={19} /><span>خروج</span></button>
+        <button className="logout-button" onClick={logout} aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut size={18} /><span>خروج</span></button>
       </div>
     </header>
-    <div className="workspace-tools no-print"><span className="workspace-name"><Building2 size={16} />{user.activeMembership?.nurseryName || 'إدارة المنصة'}</span><div className="workspace-tool-actions">
-      {user.memberships?.length > 1 && <div className="membership-picker"><button className="text-button" onClick={() => setMembershipOpen(!membershipOpen)} aria-expanded={membershipOpen}>تبديل العضوية<ChevronDown size={16} /></button>{membershipOpen && <div className="membership-menu">{user.memberships.map(m => <button key={m.id} onClick={async () => { try { await switchMembership(m.nurseryId, m.role); setMembershipOpen(false); setAccountError(''); } catch { setAccountError('تعذر تبديل العضوية. حاول مرة أخرى.'); } }}><strong>{m.nurseryName}</strong><small>{m.role === 'admin' ? 'إدارة الحضانة' : m.role === 'teacher' ? 'معلمة' : m.role === 'driver' ? 'سائق' : 'ولي أمر'}</small></button>)}</div>}</div>}
-      <DemoAccountSwitcher /></div>{accountError && <p role="alert">{accountError}</p>}</div>
+    {(hasMultipleMemberships || accountError) && (
+      <div className="workspace-tools no-print">
+        <span className="workspace-name"><Building2 size={16} />{user.activeMembership?.nurseryName || 'إدارة المنصة'}</span>
+        <div className="workspace-tool-actions">
+          {hasMultipleMemberships && (
+            <div className="membership-picker" ref={membershipRef}>
+              <button className="text-button" onClick={() => setMembershipOpen(!membershipOpen)} aria-expanded={membershipOpen}>
+                تبديل العضوية<ChevronDown size={16} />
+              </button>
+              {membershipOpen && (
+                <div className="membership-menu">
+                  {user.memberships.map(m => (
+                    <button key={m.id} onClick={async () => { try { await switchMembership(m.nurseryId, m.role); setMembershipOpen(false); setAccountError(''); } catch { setAccountError('تعذر تبديل العضوية. حاول مرة أخرى.'); } }}>
+                      <strong>{m.nurseryName}</strong>
+                      <small>{m.role === 'admin' ? 'إدارة الحضانة' : m.role === 'teacher' ? 'معلمة' : m.role === 'driver' ? 'سائق' : 'ولي أمر'}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        {accountError && <p role="alert">{accountError}</p>}
+      </div>
+    )}
     <nav id="mobile-navigation" aria-label="التنقل على الهاتف" className={`mobile-navigation no-print ${mobileOpen ? 'expanded' : ''}`}>{nav}</nav>
   </>;
 };

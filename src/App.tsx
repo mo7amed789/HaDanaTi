@@ -3,8 +3,10 @@ import { DaylightTheme } from './components/common/DaylightTheme';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
 import { LoginView } from './components/auth/LoginView';
+import { RegisterView } from './components/auth/RegisterView';
 import { PlatformOwnerDashboard } from './components/platform/PlatformOwnerDashboard';
 import { NurseryAdminDashboard } from './components/admin/NurseryAdminDashboard';
+import { SettingsManager } from './components/admin/SettingsManager';
 import { ChildrenManager } from './components/admin/ChildrenManager';
 import { ClassroomsManager } from './components/admin/ClassroomsManager';
 import { BillingManager } from './components/admin/BillingManager';
@@ -13,11 +15,14 @@ import { ParentRequestsManager } from './components/admin/ParentRequestsManager'
 import { TeacherWorkspace } from './components/teacher/TeacherWorkspace';
 import { ParentPortal } from './components/parent/ParentPortal';
 import { TripDriverView } from './components/driver/TripDriverView';
-import { AmbientNurseryArt } from './components/common/AmbientNurseryArt';
+import { AppErrorBoundary } from './components/common/AppErrorBoundary';
+import { BootStartup } from './components/common/BootStartup';
 
 const AppContent: React.FC = () => {
   const { user, loading } = useAuth();
   const [currentTab, setCurrentTab] = useState<string>('');
+  const [showRegister, setShowRegister] = useState(false);
+  const [bootFinished, setBootFinished] = useState(false);
 
   // Synchronize default tab on role/membership change
   useEffect(() => {
@@ -35,25 +40,14 @@ const AppContent: React.FC = () => {
     }
   }, [user?.id, user?.activeMembership?.id]);
 
-  if (loading) {
+  if (loading) return <BootStartup onFinished={() => setBootFinished(true)} />;
+
+  const appView = !user ? (
+    showRegister ? <RegisterView onBackToLogin={() => setShowRegister(false)} /> : <LoginView onRegister={() => setShowRegister(true)} />
+  ) : (() => {
+    const isPlatformOwner = user.isPlatformOwner && !user.activeMembership;
+    const role = user.activeMembership?.role;
     return (
-      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs font-bold text-neutral-600">جاري تحميل نظام حضانتي...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <LoginView />;
-  }
-
-  const isPlatformOwner = user.isPlatformOwner && !user.activeMembership;
-  const role = user.activeMembership?.role;
-
-  return (
     <div className="app-shell font-sans" dir="rtl">
       {/* Top Navbar */}
       <Navbar currentTab={currentTab} onTabChange={setCurrentTab} />
@@ -75,6 +69,7 @@ const AppContent: React.FC = () => {
                 <ParentRequestsManager />
               </div>
             )}
+            {currentTab === 'admin_settings' && <SettingsManager />}
           </>
         ) : role === 'teacher' ? (
           currentTab === 'teacher_announcements' ? <AnnouncementsManager /> : <TeacherWorkspace activeTab={currentTab} />
@@ -95,13 +90,19 @@ const AppContent: React.FC = () => {
           <span>بتوقيت القاهرة · جميع المبالغ بالجنيه المصري</span>
       </footer>
     </div>
+    );
+  })();
+
+  return (
+    <>
+      <div className={!bootFinished ? 'app-under-boot' : undefined} aria-hidden={!bootFinished}>
+        {appView}
+      </div>
+      {!bootFinished && <BootStartup onFinished={() => setBootFinished(true)} />}
+    </>
   );
 };
 
 export default function App() {
-  return (
-    <DaylightTheme><AuthProvider><AmbientNurseryArt />
-      <AppContent />
-    </AuthProvider></DaylightTheme>
-  );
+  return <AppErrorBoundary><DaylightTheme><AuthProvider><AppContent /></AuthProvider></DaylightTheme></AppErrorBoundary>;
 }

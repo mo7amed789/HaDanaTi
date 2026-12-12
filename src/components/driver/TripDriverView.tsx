@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../services/api';
+import { Toast } from '../common/Toast';
 import { Bus, MapPin, PlayCircle, Square, CheckCircle2, Users, Radio, Navigation, Sparkles } from 'lucide-react';
 
 interface TripListItem {
@@ -33,7 +34,6 @@ export const TripDriverView: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [sentCount, setSentCount] = useState(0);
   const [accuracy, setAccuracy] = useState<number | null>(null);
-  const [demoRunning, setDemoRunning] = useState(false);
 
   const watchId = useRef<number | null>(null);
   const lastSent = useRef<number>(0);
@@ -127,23 +127,6 @@ export const TripDriverView: React.FC = () => {
     }
   };
 
-  const startDemo = async () => {
-    if (!detail) return;
-    setSending(true);
-    setError('');
-    try {
-      await apiFetch(`/api/nurseries/${nurseryId}/trips/${detail.trip.id}/demo/start`, { method: 'POST' });
-      setDemoRunning(true);
-      setMessage('العرض التجريبي شغال — افتح شاشة ولي الأمر وشوف العربية بتتحرك.');
-      await loadDetail(detail.trip.id);
-      await loadTrips();
-    } catch (err: any) {
-      setError(err.message || 'تعذر تشغيل العرض التجريبي');
-    } finally {
-      setSending(false);
-    }
-  };
-
   const statusLabel = (s: string) =>
     s === 'on_the_way' ? 'في الطريق' : s === 'arrived' ? 'وصلت' : 'لم تبدأ';
 
@@ -156,7 +139,7 @@ export const TripDriverView: React.FC = () => {
         </p>
       </div>
 
-      {message && <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">{message}</div>}
+      {message && <Toast message={message} onClose={() => setMessage('')} />}
       {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">{error}</div>}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -231,14 +214,6 @@ export const TripDriverView: React.FC = () => {
                     >
                       <CheckCircle2 className="w-4 h-4" /> إنهاء الرحلة
                     </button>
-                    <button
-                      onClick={startDemo}
-                      disabled={sending}
-                      className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5"
-                      title="عرض بدون GPS وبدون سواق"
-                    >
-                      <Sparkles className="w-4 h-4" /> عرض تجريبي
-                    </button>
                   </div>
                 </div>
 
@@ -305,11 +280,7 @@ export const TripDriverView: React.FC = () => {
                 </div>
               </div>
 
-              {demoRunning && (
-                <div className="text-[10px] text-neutral-500">
-                  العرض التجريبي بيبعت نقطة كل ٢.٥ ثانية ويقف لوحده عند الوصول.
-                </div>
-              )}
+
             </>
           )}
         </div>

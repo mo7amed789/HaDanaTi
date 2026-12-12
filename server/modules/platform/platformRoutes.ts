@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { db } from '../../db/database';
 import { requireAuth, requirePlatformOwner, AuthenticatedRequest, logAudit } from '../../middleware/auth';
@@ -93,9 +94,12 @@ platformRouter.post('/nurseries', (req: AuthenticatedRequest, res) => {
   // 3. Create or find Admin User
   let adminUser = db.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?)').get(adminEmail) as { id: string } | undefined;
   if (!adminUser) {
-    const userId = `user-${Date.now()}`;
+    const userId = `user-${crypto.randomUUID()}`;
     const salt = bcrypt.genSaltSync(10);
-    const passHash = bcrypt.hashSync(adminPassword || 'Password123!', salt);
+    const initialPassword = adminPassword && String(adminPassword).trim().length >= 8
+      ? String(adminPassword).trim()
+      : crypto.randomBytes(12).toString('base64url');
+    const passHash = bcrypt.hashSync(initialPassword, salt);
 
     db.prepare(`
       INSERT INTO users (id, email, password_hash, full_name, phone, is_platform_owner, created_at)

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import crypto from 'node:crypto';
 import { db } from '../../db/database';
 import { requireAuth, requireNurseryRole, AuthenticatedRequest, logAudit } from '../../middleware/auth';
 
@@ -70,6 +71,13 @@ announcementRouter.post('/:nurseryId/announcements', requireNurseryRole(['admin'
     return res.status(400).json({ error: 'عنوان الإعلان والمحتوى حقول إلزامية' });
   }
 
+  if (classroomId) {
+    const room = db.prepare('SELECT id FROM classrooms WHERE id = ? AND nursery_id = ?').get(classroomId, nurseryId);
+    if (!room) {
+      return res.status(404).json({ error: 'الفصل غير موجود في هذه الحضانة' });
+    }
+  }
+
   // Teachers can only post to their assigned classrooms, not nursery-wide
   if (role === 'teacher') {
     if (!classroomId) {
@@ -100,9 +108,13 @@ announcementRouter.post('/:nurseryId/announcements', requireNurseryRole(['admin'
  * Mark Announcement as Read
  */
 announcementRouter.post('/:nurseryId/announcements/:id/read', requireNurseryRole(['admin', 'teacher', 'parent']), (req: AuthenticatedRequest, res) => {
-  const { id } = req.params;
+  const { nurseryId, id } = req.params;
   const user = req.user!;
-  const readId = `read-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const announcement = db.prepare('SELECT id FROM announcements WHERE id = ? AND nursery_id = ?').get(id, nurseryId);
+  if (!announcement) {
+    return res.status(404).json({ error: 'الإعلان غير موجود في هذه الحضانة' });
+  }
+  const readId = `read-${crypto.randomUUID()}`;
   const now = new Date().toISOString();
 
   db.prepare(`

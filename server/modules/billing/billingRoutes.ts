@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import crypto from 'node:crypto';
 import { db } from '../../db/database';
 import { requireAuth, requireNurseryRole, AuthenticatedRequest, logAudit } from '../../middleware/auth';
 import { computeInvoiceBalance, formatEgp } from '../../../src/utils/billingRules';
@@ -244,11 +245,15 @@ billingRouter.post('/:nurseryId/payments/:paymentId/reversal', requireNurseryRol
   const payment = db.prepare('SELECT * FROM child_fee_payments WHERE id = ? AND nursery_id = ?').get(paymentId, nurseryId) as Record<string, any> | undefined;
   if (!payment) return res.status(404).json({ error: 'الدفعة غير موجودة' });
   if (payment.is_reversal) return res.status(400).json({ error: 'هذه الدفعة هي عملية عكس بالفعل' });
+  const alreadyReversed = db.prepare(
+    'SELECT id FROM child_fee_payments WHERE nursery_id = ? AND invoice_id = ? AND is_reversal = 1 AND reference_no = ?',
+  ).get(nurseryId, payment.invoice_id, payment.receipt_number);
+  if (alreadyReversed) return res.status(400).json({ error: 'تم عكس هذه الدفعة مسبقاً' });
 
-  const reversalId = `rev-${Date.now()}`;
+  const reversalId = `rev-${crypto.randomUUID()}`;
   const now = new Date();
   const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const receiptNumber = `REV-${yearMonth}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const receiptNumber = `REV-${yearMonth}-${crypto.randomBytes(3).toString('hex').slice(0, 4).toUpperCase()}`;
 
   db.prepare(`
     INSERT INTO child_fee_payments (

@@ -5,7 +5,10 @@ import type { Child, Invoice, Announcement } from '../../types';
 import { apiFetch } from '../../services/api';
 import { ReceiptModal } from '../common/ReceiptModal';
 import { TripLiveMap } from './TripLiveMap';
+import { Toast } from '../common/Toast';
+import { cairoDate } from '../../utils/daylight';
 import { Baby, Calendar, Clock, Utensils, Moon, Activity, Printer, Send, ShieldAlert, HeartHandshake, CheckCircle2 } from 'lucide-react';
+import { validateEgyptPhoneField, validateIsoDate, validateTextField } from '../../utils/validation';
 
 interface TimelineItem {
   date: string;
@@ -36,8 +39,8 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
 
   // Absence Notice Form State
   const [absenceForm, setAbsenceForm] = useState({
-    startDate: new Date().toISOString().slice(0, 10),
-    endDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    startDate: cairoDate(),
+    endDate: cairoDate(new Date(), 1),
     reason: '',
   });
 
@@ -54,29 +57,15 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const loadInitialData = async () => {
+  const loadWorkspaceData = async () => {
     if (!nurseryId) return;
     setLoading(true);
     try {
-      // 1. Fetch children linked to parent
       const childRes = await apiFetch<{ children: Child[] }>(`/api/nurseries/${nurseryId}/children`);
       setChildren(childRes.children);
-      const firstChildId = selectedChildId || childRes.children[0]?.id || '';
-      setSelectedChildId(firstChildId);
-
-      // 2. Fetch announcements
+      setSelectedChildId((current) => childRes.children.some((child) => child.id === current) ? current : childRes.children[0]?.id || '');
       const annRes = await apiFetch<{ announcements: Announcement[] }>(`/api/nurseries/${nurseryId}/announcements`);
       setAnnouncements(annRes.announcements);
-
-      if (firstChildId) {
-        // 3. Fetch child timeline and invoices
-        const [timeRes, invRes] = await Promise.all([
-          apiFetch<{ timeline: TimelineItem[] }>(`/api/nurseries/${nurseryId}/parent/child/${firstChildId}/timeline`),
-          apiFetch<{ invoices: Invoice[] }>(`/api/nurseries/${nurseryId}/invoices?childId=${firstChildId}`),
-        ]);
-        setTimeline(timeRes.timeline);
-        setInvoices(invRes.invoices);
-      }
     } catch (err: any) {
       setError(err.message || 'فشل تحميل بيانات بوابة ولي الأمر');
     } finally {
@@ -84,8 +73,30 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
     }
   };
 
+  const loadChildData = async () => {
+    if (!nurseryId || !selectedChildId) {
+      setTimeline([]);
+      setInvoices([]);
+      return;
+    }
+    try {
+      const [timeRes, invRes] = await Promise.all([
+        apiFetch<{ timeline: TimelineItem[] }>(`/api/nurseries/${nurseryId}/parent/child/${selectedChildId}/timeline`),
+        apiFetch<{ invoices: Invoice[] }>(`/api/nurseries/${nurseryId}/invoices?childId=${selectedChildId}`),
+      ]);
+      setTimeline(timeRes.timeline);
+      setInvoices(invRes.invoices);
+    } catch (err: any) {
+      setError(err.message || 'فشل تحميل بيانات الطفل');
+    }
+  };
+
   useEffect(() => {
-    loadInitialData();
+    void loadWorkspaceData();
+  }, [nurseryId]);
+
+  useEffect(() => {
+    void loadChildData();
   }, [nurseryId, selectedChildId]);
 
   const handleChildSwitch = (childId: string) => {
@@ -95,6 +106,17 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
   const handleSubmitAbsence = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedChildId) return;
+    const startCheck = validateIsoDate(absenceForm.startDate, 'تاريخ البداية', { required: true });
+    if (!startCheck.ok) { setError(startCheck.error); return; }
+    const endCheck = validateIsoDate(absenceForm.endDate, 'تاريخ النهاية', { required: true });
+    if (!endCheck.ok) { setError(endCheck.error); return; }
+    if (endCheck.value! < startCheck.value!) {
+      setError('تاريخ النهاية يجب أن يكون مساوياً أو بعد تاريخ البداية');
+      return;
+    }
+    const reasonCheck = validateTextField(absenceForm.reason, 'سبب الغياب', { required: true, min: 3, max: 1000 });
+    if (!reasonCheck.ok) { setError(reasonCheck.error); return; }
+
     setError('');
     setMessage('');
     try {
@@ -102,13 +124,15 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
         method: 'POST',
         body: JSON.stringify({
           childId: selectedChildId,
-          ...absenceForm,
+          startDate: startCheck.value,
+          endDate: endCheck.value,
+          reason: reasonCheck.value,
         }),
       });
       setMessage('تم إرسال إشعار الغياب بنجاح لإدارة الحضانة');
       setAbsenceForm({
-        startDate: new Date().toISOString().slice(0, 10),
-        endDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        startDate: cairoDate(),
+        endDate: cairoDate(new Date(), 1),
         reason: '',
       });
     } catch (err: any) {
@@ -119,6 +143,13 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
   const handleSubmitContactChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedChildId) return;
+    const nameCheck = validateTextField(contactForm.emergencyContactName, 'اسم جهة الطوارئ', { required: true, min: 2, max: 100 });
+    if (!nameCheck.ok) { setError(nameCheck.error); return; }
+    const phoneCheck = validateEgyptPhoneField(contactForm.emergencyContactPhone, 'رقم هاتف الطوارئ', true);
+    if (!phoneCheck.ok) { setError(phoneCheck.error); return; }
+    const notesCheck = validateTextField(contactForm.notes, 'الملاحظات', { required: false, max: 500 });
+    if (!notesCheck.ok) { setError(notesCheck.error); return; }
+
     setError('');
     setMessage('');
     try {
@@ -126,7 +157,9 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
         method: 'POST',
         body: JSON.stringify({
           childId: selectedChildId,
-          ...contactForm,
+          emergencyContactName: nameCheck.value,
+          emergencyContactPhone: phoneCheck.value,
+          notes: notesCheck.value ?? undefined,
         }),
       });
       setMessage('تم تقديم طلب تعديل بيانات الطوارئ لمراجعة إدارة الحضانة');
@@ -178,11 +211,7 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
         )}
       </div>
 
-      {message && (
-        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
-          {message}
-        </div>
-      )}
+      {message && <Toast message={message} onClose={() => setMessage('')} />}
 
       {error && (
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
@@ -488,8 +517,8 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                             <Activity className="w-3.5 h-3.5 text-teal-600" />
                             <span>تقرير المعلمة اليومي</span>
                           </span>
-                          <span className="text-[13px] font-medium text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md">
-                            المزاج: {item.mood === 'happy' ? 'مبتهج 😊' : item.mood === 'calm' ? 'هادئ 😌' : 'متعب 😴'}
+                          <span className="text-[13px] font-medium text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-md">
+                            المزاج: {item.mood === 'happy' ? 'مبتهج 😊' : item.mood === 'calm' ? 'هادئ 😌' : item.mood === 'fussy' ? 'متقلب المزاج' : 'متعب 😴'}
                           </span>
                         </div>
 

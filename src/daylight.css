@@ -69,7 +69,7 @@ html, body, .app-shell { background-color: var(--cream); color: var(--ink); }
 .bg-white { background-color: var(--day-surface); }
 .login-form input, input, textarea, select { color: var(--ink); }
 .login-form input { background-color: var(--day-field); border-color: var(--color-neutral-300); }
-.primary-button, .brand-mark { background-color: var(--day-primary); color: #fff; border-color: var(--day-primary); }
+.primary-button { background-color: var(--day-primary); color: #fff; border-color: var(--day-primary); }
 .primary-button:hover { background-color: var(--day-primary-hover); }
 .login-story h1 span, .text-button { color: var(--day-accent); }
 .welcome-banner { background: var(--day-hero); border-color: var(--day-hero-border); }
@@ -85,9 +85,6 @@ html, body, .app-shell { background-color: var(--cream); color: var(--ink); }
 .app-main table tbody tr:hover { background: var(--day-soft); }
 .app-main .mobile-records tbody tr { background: var(--day-surface); }
 .parent-workspace > .bg-white.flex { background: var(--day-hero); border-color: var(--day-hero-border); }
-.daylight-indicator { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: var(--day-accent); white-space: nowrap; }
-.daylight-indicator svg { color: inherit; }
-.daylight-indicator time { font-variant-numeric: tabular-nums; padding-inline-start: 7px; border-inline-start: 1px solid var(--line); }
 .sky-scene { overflow: visible; }
 .weather-card { background: color-mix(in srgb, var(--day-surface) 70%, transparent); border-color: var(--day-hero-border); }
 @media (max-width: 767px) {
@@ -121,17 +118,15 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 [data-daylight='evening'] .bg-white\/95, [data-daylight='evening'] .bg-white\/70 { background: var(--day-surface); }
 [data-daylight='evening'] .empty-state svg { color: var(--day-accent); }
 @media (prefers-reduced-motion: no-preference) {
-  body, .app-shell, .app-sidebar, .app-topbar, .welcome-banner, .login-card, .panel, .stat-card, .sidebar-note {
-    transition: background-color 1.2s ease, border-color 1.2s ease, color .6s ease;
+  body, .app-shell, .app-sidebar, .app-topbar, .welcome-banner, .sidebar-note {
+    transition: background-color .5s ease, border-color .5s ease, color .3s ease;
   }
 }
 @media (max-width: 479px) {
-  .login-header > .daylight-indicator { font-size: 11px; }
   .login-header { flex-wrap: wrap; }
   .login-story .eyebrow { flex-wrap: wrap; }
 }
 @media print {
   :root[data-daylight] { color-scheme: light; --ink: #26382d; --muted: #526054; --line: #ddd; --day-surface: #fff; --day-soft: #f5f5f5; --color-neutral-900: #26382d; --color-neutral-800: #303d34; --color-neutral-700: #3e4b41; --color-neutral-600: #526054; --color-neutral-500: #626e63; --color-neutral-400: #697469; --color-neutral-50: #fafafa; }
-  .daylight-indicator { display: none; }
   .nursery-dialog, .nursery-dialog * { color: #26382d !important; box-shadow: none !important; }
 }

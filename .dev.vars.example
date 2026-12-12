@@ -1,0 +1,5 @@
+# Copy to .dev.vars for LOCAL tests only. Never use these values in production.
+# Production uses: npx wrangler secret put JWT_SECRET (and the owner secrets).
+JWT_SECRET=local-test-jwt-secret-for-cloudflare-worker-32chars
+PLATFORM_OWNER_EMAIL=owner@test.local
+PLATFORM_OWNER_PASSWORD=OwnerTestPass123!

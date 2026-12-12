@@ -1,35 +1,50 @@
-import { DaylightIndicator, useDaylight } from '../common/DaylightTheme';
+import { useDaylight } from '../common/DaylightTheme';
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Baby, ArrowLeft, Heart, BookOpen, Sun, Eye, EyeOff, Building2, Users, Sprout, Bus } from 'lucide-react';
+import { ArrowLeft, Heart, BookOpen, Eye, EyeOff, Sprout, Smartphone } from 'lucide-react';
+import { BrandLogo } from '../common/Brand';
 import { SkyScene } from '../common/SkyScene';
+import { validateLoginIdentifier } from '../../utils/validation';
 
-const demos = [
-  { email: 'nujoom.admin@hadanaty.eg', role: 'مديرة الحضانة', detail: 'حضانة النجوم الصغيرة · كل تفاصيل اليوم', icon: Sprout, color: 'mint' },
-  { email: 'nujoom.teacher@hadanaty.eg', role: 'معلمة الفصل', detail: 'الحضور والتقارير اليومية لأطفال فصلك', icon: BookOpen, color: 'sky' },
-  { email: 'gasser.elsherif@hadanaty.eg', role: 'ولي أمر', detail: 'يوميات يوسف ولمار وتتبع الحافلة', icon: Heart, color: 'peach' },
-  { email: 'nujoom.driver@hadanaty.eg', role: 'السائق', detail: 'رحلة الحافلة ومواقع الأطفال', icon: Bus, color: 'cream' },
-  { email: 'admin@hadanaty.eg', role: 'إدارة المنصة', detail: 'الحضانات والباقات والاشتراكات', icon: Building2, color: 'lavender' },
-];
-export const LoginView: React.FC = () => {
-  const { login, demoLogin } = useAuth();
+export const LoginView: React.FC<{ onRegister?: () => void }> = ({ onRegister }) => {
+  const { login } = useAuth();
   const daylight = useDaylight();
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showDemo, setShowDemo] = useState(true);
-  async function signIn(action: () => Promise<void>) {
-    setLoading(true); setError('');
-    try { await action(); } catch (err) { setError(err instanceof Error ? err.message : 'تعذر تسجيل الدخول. حاول مرة أخرى.'); }
-    finally { setLoading(false); }
+
+  const trimmedId = identifier.trim();
+  const idCheck = trimmedId ? validateLoginIdentifier(trimmedId) : null;
+
+  async function signIn(e: React.FormEvent) {
+    e.preventDefault();
+    const check = validateLoginIdentifier(identifier);
+    if (!check.ok) {
+      setError(check.error);
+      return;
+    }
+    if (!password) {
+      setError('كلمة المرور مطلوبة');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      await login(check.value, password);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذر تسجيل الدخول. حاول مرة أخرى.');
+    } finally {
+      setLoading(false);
+    }
   }
+
   return <main className="login-page" dir="rtl">
-    <header className="login-header"><a href="#login-form" className="brand"><span className="brand-mark"><Baby /></span><span>حضانتي<small>بدايات صغيرة، حكايات جميلة</small></span></a><DaylightIndicator /></header>
+    <header className="login-header"><a href="#login-form" className="brand" aria-label="حضانتي"><BrandLogo /></a></header>
     <div className="login-layout">
       <section className="login-story">
-        <span className="eyebrow"><DaylightIndicator /> {daylight.welcome}</span>
+        <span className="eyebrow">{daylight.welcome}</span>
         <h1>كل يوم صغير،<br /><span>خطوة كبيرة.</span></h1>
         <p>نقرّبك من تفاصيل يوم طفلك، ونجعل إدارة الحضانة أسهل؛ لتبقى المساحة الأكبر للرعاية واللعب والتعلّم.</p>
         <SkyScene className="login-art" />
@@ -37,16 +52,63 @@ export const LoginView: React.FC = () => {
       </section>
       <section className="login-card" aria-labelledby="login-heading">
         <span className="icon-tile mint"><Sprout /></span>
-        <h2 id="login-heading">أهلًا بعودتك!</h2><p className="muted">مكانك هنا، وكل تفاصيل اليوم أقرب إليك.</p>
+        <h2 id="login-heading">أهلًا بعودتك!</h2><p className="muted">سجّل دخولك برقم الموبايل المصري لمتابعة يوم طفلك وإدارة الحضانة.</p>
         {error && <div className="form-error" role="alert">{error}</div>}
-        <form id="login-form" onSubmit={e => { e.preventDefault(); void signIn(() => login(email, password)); }} className="login-form" aria-busy={loading}>
-          <div><label htmlFor="login-email">البريد الإلكتروني</label><input id="login-email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" dir="ltr" /></div>
-          <div><label htmlFor="login-password">كلمة المرور</label><div className="password-field"><input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="أدخل كلمة المرور" dir="ltr" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} aria-pressed={showPassword}>{showPassword ? <EyeOff size={19} /> : <Eye size={19} />}</button></div></div>
+        <form id="login-form" onSubmit={signIn} className="login-form" aria-busy={loading} noValidate>
+          <div>
+            <label htmlFor="login-identifier" className="flex items-center gap-1.5">
+              <Smartphone size={15} className="text-teal-700" />
+              <span>رقم الموبايل المصري</span>
+              <span className="text-xs font-normal text-neutral-500">(أو البريد الإلكتروني)</span>
+            </label>
+            <input
+              id="login-identifier"
+              type="text"
+              inputMode="tel"
+              autoComplete="username"
+              required
+              value={identifier}
+              onChange={e => { setIdentifier(e.target.value); if (error) setError(''); }}
+              placeholder="01012345678"
+              dir="ltr"
+              aria-invalid={Boolean(idCheck && !idCheck.ok)}
+            />
+            {idCheck && !idCheck.ok ? (
+              <small className="block mt-1.5 text-xs text-rose-700 font-medium">{idCheck.error}</small>
+            ) : (
+              <small className="block mt-1.5 text-xs text-neutral-500">أدخل 11 رقمًا يبدأ بـ 010 أو 011 أو 012 أو 015 (يدعم +20)</small>
+            )}
+          </div>
+          <div>
+            <label htmlFor="login-password">كلمة المرور</label>
+            <div className="password-field">
+              <input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={e => { setPassword(e.target.value); if (error) setError(''); }}
+                placeholder="أدخل كلمة المرور"
+                dir="ltr"
+              />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} aria-pressed={showPassword}>
+                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
+          </div>
           <button className="primary-button" type="submit" disabled={loading}>{loading ? 'جارٍ تسجيل الدخول…' : 'دخول إلى حضانتي'}<ArrowLeft size={18} /></button>
         </form>
-        <div className="login-divider"><span>تستكشف حضانتي لأول مرة؟</span></div>
-        <button className="secondary-button demo-toggle" onClick={() => setShowDemo(!showDemo)} aria-expanded={showDemo} aria-controls="demo-options">{showDemo ? 'إخفاء الحسابات التجريبية' : 'جرّب المنصة بحساب تجريبي'}<Users size={18} /></button>
-        {showDemo && <div id="demo-options" className="demo-options">{demos.map(({ email: demoEmail, role, detail, icon: Icon, color }) => <button key={demoEmail} disabled={loading} onClick={() => void signIn(() => demoLogin(demoEmail))}><span className={`icon-tile ${color}`}><Icon size={20} /></span><span><strong>{role}</strong><small>{detail}</small></span><ArrowLeft size={17} /></button>)}</div>}
+        {onRegister && (
+          <div className="login-divider">
+            <span>تستكشف حضانتي لأول مرة؟</span>
+            <div className="mt-2">
+              <button type="button" className="text-button" onClick={onRegister}>
+                سجّل حضانتك مجانًا (تجربة ١٤ يومًا)
+              </button>
+            </div>
+          </div>
+        )}
         <p className="login-footnote">للأهل والمعلمات وإدارة الحضانة، بكل اهتمام.</p>
       </section>
     </div>

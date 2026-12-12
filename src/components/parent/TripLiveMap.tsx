@@ -144,22 +144,6 @@ export const TripLiveMap: React.FC<{ nurseryId: string; childId?: string; childN
     }
   }, [data, childId]);
 
-  const startDemo = async () => {
-    if (!data?.trip) return;
-    setBusy(true);
-    try {
-      await apiFetch(`/api/nurseries/${nurseryId}/trips/${data.trip.id}/demo/start`, {
-        method: 'POST',
-        body: JSON.stringify({ childId }),
-      });
-      await load();
-    } catch (err: any) {
-      setError(err.message || 'تعذر تشغيل العرض التجريبي');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const secondsAgo = data?.lastPosition
     ? Math.max(0, Math.round((Date.now() - new Date(data.lastPosition.recorded_at).getTime()) / 1000))
     : null;
@@ -237,13 +221,7 @@ export const TripLiveMap: React.FC<{ nurseryId: string; childId?: string; childN
                 لما السواق/المرافق يبدأ الرحلة، هتشوف العربية بتتحرك على الخريطة هنا لحظة بلحظة.
               </p>
             </div>
-            <button
-              onClick={startDemo}
-              disabled={busy}
-              className="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5"
-            >
-              <PlayCircle className="w-4 h-4" /> {busy ? 'جاري التشغيل...' : 'تشغيل عرض تجريبي'}
-            </button>
+
           </div>
         </div>
       ) : null}

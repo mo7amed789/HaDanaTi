@@ -1,0 +1,67 @@
+name = "hadanaty"
+main = "worker/index.ts"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hadanaty"
+database_id = "ce548671-d758-4843-8d70-983269c62036"
+migrations_dir = "migrations"
+
+[[ratelimits]]
+name = "LOGIN_RATE_LIMITER"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 20
+period = 60
+
+[[durable_objects.bindings]]
+name = "GLOBAL_RATE_LIMITER"
+class_name = "GlobalRateLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GlobalRateLimiter"]
+
+[env.staging]
+name = "hadanaty-staging"
+
+[env.staging.vars]
+# Staging must use its own secrets and may be deployed only after the staging
+# D1 id is filled in below. No production secrets are inherited by this env.
+CORS_ALLOWED_ORIGINS = "https://hadanaty-staging.workers.dev"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "hadanaty-staging"
+# Create this database explicitly, then replace the placeholder with its ID.
+# Never use the production database ID here.
+database_id = "46f110c3-4839-4f4a-8677-bd7882d9d086"
+migrations_dir = "migrations"
+
+[[env.staging.ratelimits]]
+name = "LOGIN_RATE_LIMITER"
+namespace_id = "1002"
+
+[env.staging.ratelimits.simple]
+limit = 20
+period = 60
+
+[[env.staging.durable_objects.bindings]]
+name = "GLOBAL_RATE_LIMITER"
+class_name = "GlobalRateLimiter"
+
+[[env.staging.migrations]]
+tag = "v1"
+new_sqlite_classes = ["GlobalRateLimiter"]
+
+# Secrets (never commit values):
+#   npx wrangler secret put JWT_SECRET
+#   npx wrangler secret put PLATFORM_OWNER_EMAIL
+#   npx wrangler secret put PLATFORM_OWNER_PASSWORD

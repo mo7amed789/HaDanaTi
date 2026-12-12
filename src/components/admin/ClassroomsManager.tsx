@@ -1,9 +1,11 @@
 import { Modal } from '../common/Modal';
-import React, { useState, useEffect } from 'react';
+import { Toast } from '../common/Toast';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { Classroom } from '../../types';
 import { apiFetch } from '../../services/api';
 import { Plus, Users, UserCheck, Shield } from 'lucide-react';
+import { validateIntRange, validateTextField } from '../../utils/validation';
 
 interface StaffMember {
   user_id: string;
@@ -30,6 +32,8 @@ export const ClassroomsManager: React.FC = () => {
 
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(false);
 
   const loadData = async () => {
     if (!nurseryId) return;
@@ -54,12 +58,34 @@ export const ClassroomsManager: React.FC = () => {
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nameCheck = validateTextField(newRoom.name, 'اسم الفصل', { required: true, min: 2, max: 80 });
+    if (!nameCheck.ok) { setError(nameCheck.error); return; }
+    const capCheck = validateIntRange(newRoom.capacity, 'السعة الاستيعابية', 1, 200);
+    if (!capCheck.ok) { setError(capCheck.error); return; }
+    const minCheck = validateIntRange(newRoom.minAgeMonths, 'الحد الأدنى للعمر', 0, 120);
+    if (!minCheck.ok) { setError(minCheck.error); return; }
+    const maxCheck = validateIntRange(newRoom.maxAgeMonths, 'الحد الأقصى للعمر', 1, 144);
+    if (!maxCheck.ok) { setError(maxCheck.error); return; }
+    if (maxCheck.value <= minCheck.value) {
+      setError('الحد الأقصى للعمر يجب أن يكون أكبر من الحد الأدنى');
+      return;
+    }
+
     setError('');
     setMessage('');
+    if (creatingRef.current) return;
+    creatingRef.current = true;
+    setCreating(true);
     try {
       await apiFetch(`/api/nurseries/${nurseryId}/classrooms`, {
         method: 'POST',
-        body: JSON.stringify(newRoom),
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({
+          name: nameCheck.value,
+          capacity: capCheck.value,
+          minAgeMonths: minCheck.value,
+          maxAgeMonths: maxCheck.value,
+        }),
       });
       setMessage('تم إنشاء الفصل بنجاح');
       setShowAddClassModal(false);
@@ -67,7 +93,20 @@ export const ClassroomsManager: React.FC = () => {
       loadData();
     } catch (err: any) {
       setError(err.message || 'فشل إنشاء الفصل');
+    } finally {
+      creatingRef.current = false;
+      setCreating(false);
     }
+  };
+
+  const handleDeleteRoom = async (room: Classroom) => {
+    if (!nurseryId || !window.confirm(`حذف الفصل ${room.name}؟`)) return;
+    setError(''); setMessage('');
+    try {
+      await apiFetch(`/api/nurseries/${nurseryId}/classrooms/${room.id}`, { method: 'DELETE' });
+      setMessage('تم حذف الفصل');
+      await loadData();
+    } catch (err: any) { setError(err.message || 'تعذر حذف الفصل'); }
   };
 
   const handleAssignTeacher = async (e: React.FormEvent) => {
@@ -109,11 +148,7 @@ export const ClassroomsManager: React.FC = () => {
         </button>
       </div>
 
-      {message && (
-        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
-          {message}
-        </div>
-      )}
+      {message && <Toast message={message} onClose={() => setMessage('')} />}
 
       {error && (
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
@@ -167,6 +202,7 @@ export const ClassroomsManager: React.FC = () => {
                 >
                   + إسناد معلمة
                 </button>
+                <button onClick={() => void handleDeleteRoom(room)} className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-800 hover:bg-rose-100 text-xs font-bold transition-colors">حذف الفصل</button>
               </div>
             </div>
           );
@@ -242,9 +278,10 @@ export const ClassroomsManager: React.FC = () => {
                 </button>
                 <button
                   type="submit"
+                  disabled={creating}
                   className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold"
                 >
-                  حفظ الفصل
+                  {creating ? 'جارٍ الحفظ…' : 'حفظ الفصل'}
                 </button>
               </div>
             </form>

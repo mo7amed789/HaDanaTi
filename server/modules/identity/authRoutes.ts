@@ -1,35 +1,87 @@
 import { Router } from 'express';
+import type { Request } from 'express';
 import bcrypt from 'bcryptjs';
 import { db } from '../../db/database';
 import { generateToken, requireAuth, AuthenticatedRequest } from '../../middleware/auth';
+import { normalizeEgyptMobile, validateLoginIdentifier } from '../../../src/utils/validation';
 
 export const authRouter = Router();
+
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+function expressLoginAllowed(req: Request): boolean {
+  const ip = req.ip || 'unknown';
+  const now = Date.now();
+  if (loginAttempts.size > 1000) {
+    for (const [k, v] of loginAttempts) {
+      if (v.resetAt < now) loginAttempts.delete(k);
+    }
+  }
+  const entry = loginAttempts.get(ip);
+  if (!entry || entry.resetAt < now) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  entry.count++;
+  return entry.count <= 20;
+}
+
+const COOKIE_SECURE = process.env.NODE_ENV === 'production';
 
 /**
  * Normal Login
  */
 authRouter.post('/login', (req, res) => {
-  const { email, password } = req.body;
+  if (!expressLoginAllowed(req)) {
+    return res.status(429).json({ error: 'محاولات دخول كثيرة. حاول مرة أخرى بعد قليل' });
+  }
+  const { identifier, phone, email, password } = req.body;
+  const rawId = identifier ?? phone ?? email;
 
-  if (!email || !password) {
-    return res.status(400).json({ error: 'البريد الإلكتروني وكلمة المرور مطلوبان' });
+  if (!rawId || !password) {
+    return res.status(400).json({ error: 'رقم الموبايل المصري (أو البريد الإلكتروني) وكلمة المرور مطلوبان' });
   }
 
-  const user = db.prepare(`
-    SELECT id, email, password_hash, full_name, phone, is_platform_owner
-    FROM users
-    WHERE LOWER(email) = LOWER(?)
-  `).get(email) as {
+  const parsed = validateLoginIdentifier(rawId);
+  if (!parsed.ok) {
+    return res.status(400).json({ error: parsed.error });
+  }
+
+  type UserRow = {
     id: string;
     email: string;
     password_hash: string;
     full_name: string;
     phone: string;
     is_platform_owner: number;
-  } | undefined;
+  };
 
-  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
-    return res.status(401).json({ error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
+  let user: UserRow | undefined;
+  if (parsed.kind === 'email') {
+    const candidate = db.prepare(`
+      SELECT id, email, password_hash, full_name, phone, is_platform_owner
+      FROM users
+      WHERE LOWER(email) = LOWER(?)
+    `).get(parsed.value) as UserRow | undefined;
+    if (candidate && bcrypt.compareSync(String(password), candidate.password_hash)) {
+      user = candidate;
+    }
+  } else {
+    const candidates = db.prepare(`
+      SELECT id, email, password_hash, full_name, phone, is_platform_owner
+      FROM users
+      WHERE phone IS NOT NULL
+        AND replace(replace(replace(replace(replace(trim(phone), ' ', ''), '-', ''), '+', ''), '(', ''), ')', '') IN (?, ?, ?)
+    `).all(parsed.value, `2${parsed.value}`, `002${parsed.value}`) as UserRow[];
+    for (const candidate of candidates) {
+      if (normalizeEgyptMobile(candidate.phone) === parsed.value && bcrypt.compareSync(String(password), candidate.password_hash)) {
+        user = candidate;
+        break;
+      }
+    }
+  }
+
+  if (!user) {
+    return res.status(401).json({ error: 'رقم الموبايل أو البريد الإلكتروني أو كلمة المرور غير صحيحة' });
   }
 
   // Get user memberships
@@ -55,6 +107,7 @@ authRouter.post('/login', (req, res) => {
   res.cookie('hadanaty_token', token, {
     httpOnly: true,
     sameSite: 'lax',
+    secure: COOKIE_SECURE,
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 
@@ -117,6 +170,7 @@ authRouter.post('/switch-membership', requireAuth, (req: AuthenticatedRequest, r
   res.cookie('hadanaty_token', token, {
     httpOnly: true,
     sameSite: 'lax',
+    secure: COOKIE_SECURE,
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 
@@ -171,9 +225,14 @@ authRouter.post('/logout', (_req, res) => {
 });
 
 /**
- * Demo Accounts list for development and testing
+ * Demo Accounts list for development and testing (explicit opt-in, disabled in production)
  */
+const DEMO_AUTH_ENABLED = process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEMO_LOGIN === 'true';
+
 authRouter.get('/demo-accounts', (_req, res) => {
+  if (!DEMO_AUTH_ENABLED) {
+    return res.status(404).json({ error: 'المسار غير متاح' });
+  }
   res.json({
     accounts: [
       {
@@ -221,9 +280,12 @@ authRouter.get('/demo-accounts', (_req, res) => {
 });
 
 /**
- * Quick switch to demo account (Development only)
+ * Quick switch to demo account (Development only, explicit opt-in)
  */
 authRouter.post('/demo-login', (req, res) => {
+  if (!DEMO_AUTH_ENABLED) {
+    return res.status(404).json({ error: 'المسار غير متاح' });
+  }
   const { email } = req.body;
   if (!email) return res.status(400).json({ error: 'البريد الإلكتروني مطلوب' });
 
@@ -265,6 +327,7 @@ authRouter.post('/demo-login', (req, res) => {
   res.cookie('hadanaty_token', token, {
     httpOnly: true,
     sameSite: 'lax',
+    secure: COOKIE_SECURE,
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 

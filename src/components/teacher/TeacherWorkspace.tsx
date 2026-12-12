@@ -1,10 +1,13 @@
 import { WelcomeBanner } from '../common/NurseryArt';
 import { Modal } from '../common/Modal';
+import { Toast } from '../common/Toast';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { AttendanceRecord, Classroom, AuthorizedPickup } from '../../types';
 import { apiFetch } from '../../services/api';
+import { cairoDate } from '../../utils/daylight';
 import { UserCheck, Clock, FileText, Sparkles, Smile, Shield, Check, AlertCircle } from 'lucide-react';
+import { validateIntRange, validateTextField } from '../../utils/validation';
 
 export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab }) => {
   const { user } = useAuth();
@@ -39,7 +42,7 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = cairoDate();
 
   const loadData = async () => {
     if (!nurseryId) return;
@@ -102,11 +105,13 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
   const handleConfirmCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedChildForCheckout) return;
-    const finalPickup = selectedPickupName === 'other' ? customPickupName : selectedPickupName;
-    if (!finalPickup) {
-      setError('يرجى تحديد اسم الشخص المستلم');
+    const rawPickup = selectedPickupName === 'other' ? customPickupName : selectedPickupName;
+    const pickupCheck = validateTextField(rawPickup, 'اسم الشخص المستلم', { required: true, min: 2, max: 100 });
+    if (!pickupCheck.ok) {
+      setError(pickupCheck.error);
       return;
     }
+    const finalPickup = pickupCheck.value!;
 
     try {
       const now = new Date();
@@ -131,6 +136,13 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
   const handlePublishReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedChildForReport) return;
+    const mealsCheck = validateTextField(reportForm.mealsSummary, 'ملخص الوجبات', { required: true, min: 2, max: 500 });
+    if (!mealsCheck.ok) { setError(mealsCheck.error); return; }
+    const actCheck = validateTextField(reportForm.activitiesSummary, 'ملخص الأنشطة', { required: true, min: 2, max: 1000 });
+    if (!actCheck.ok) { setError(actCheck.error); return; }
+    const napCheck = validateIntRange(reportForm.napMinutes || '0', 'مدة القيلولة بالدقائق', 0, 360);
+    if (!napCheck.ok) { setError(napCheck.error); return; }
+
     try {
       await apiFetch(`/api/nurseries/${nurseryId}/reports`, {
         method: 'POST',
@@ -138,6 +150,9 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
           childId: selectedChildForReport.child_id,
           date: today,
           ...reportForm,
+          mealsSummary: mealsCheck.value,
+          activitiesSummary: actCheck.value,
+          napMinutes: napCheck.value,
         }),
       });
       setMessage('تم نشر التقرير اليومي بنجاح إلى ولي الأمر');
@@ -154,6 +169,9 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
       setError('يرجى تحديد طفل واحد على الأقل للنشاط الجماعي');
       return;
     }
+    const actCheck = validateTextField(batchActivityText, 'النشاط الجماعي', { required: true, min: 2, max: 1000 });
+    if (!actCheck.ok) { setError(actCheck.error); return; }
+
     try {
       await apiFetch(`/api/nurseries/${nurseryId}/reports/batch-shared-activity`, {
         method: 'POST',
@@ -161,7 +179,7 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
           classroomId: selectedClassroomId,
           childIds: batchSelectedChildIds,
           date: today,
-          sharedActivity: batchActivityText,
+          sharedActivity: actCheck.value,
         }),
       });
       setMessage(`تم حفظ النشاط الجماعي لـ ${batchSelectedChildIds.length} طفل بنجاح`);
@@ -207,11 +225,7 @@ export const TeacherWorkspace: React.FC<{ activeTab: string }> = ({ activeTab })
         )}
       </div>
 
-      {message && (
-        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
-          {message}
-        </div>
-      )}
+      {message && <Toast message={message} onClose={() => setMessage('')} />}
 
       {error && (
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">

@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { Announcement, Classroom } from '../../types';
 import { apiFetch } from '../../services/api';
+import { Toast } from '../common/Toast';
 import { Bell, Plus, Users, Send } from 'lucide-react';
+import { validateTextField } from '../../utils/validation';
 
 export const AnnouncementsManager: React.FC = () => {
   const { user } = useAuth();
@@ -44,12 +46,21 @@ export const AnnouncementsManager: React.FC = () => {
 
   const handleCreateAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
+    const titleCheck = validateTextField(newAnn.title, 'عنوان الإعلان', { required: true, min: 2, max: 160 });
+    if (!titleCheck.ok) { setError(titleCheck.error); return; }
+    const contentCheck = validateTextField(newAnn.content, 'محتوى الإعلان', { required: true, min: 3, max: 2000 });
+    if (!contentCheck.ok) { setError(contentCheck.error); return; }
+
     setError('');
     setMessage('');
     try {
       await apiFetch(`/api/nurseries/${nurseryId}/announcements`, {
         method: 'POST',
-        body: JSON.stringify(newAnn),
+        body: JSON.stringify({
+          ...newAnn,
+          title: titleCheck.value,
+          content: contentCheck.value,
+        }),
       });
       setMessage('تم نشر الإعلان وإرسال الإشعار بنجاح');
       setShowForm(false);
@@ -80,11 +91,7 @@ export const AnnouncementsManager: React.FC = () => {
         </button>
       </div>
 
-      {message && (
-        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
-          {message}
-        </div>
-      )}
+      {message && <Toast message={message} onClose={() => setMessage('')} />}
 
       {error && (
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">

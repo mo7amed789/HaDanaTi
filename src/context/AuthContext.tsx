@@ -1,13 +1,17 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { User } from '../types';
 import { apiFetch, setApiToken } from '../services/api';
+import { normalizeDigits, normalizeEgyptMobile } from '../utils/validation';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  demoLogin: (email: string) => Promise<void>;
-  switchMembership: (nurseryId: string, role: 'admin' | 'teacher' | 'parent') => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
+  register: (data: {
+    name: string; city?: string; phone?: string; address?: string; planId: string;
+    adminName: string; adminEmail: string; adminPhone?: string; adminPassword: string;
+  }) => Promise<void>;
+  switchMembership: (nurseryId: string, role: 'admin' | 'teacher' | 'parent' | 'driver') => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -34,25 +38,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshUser();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (identifier: string, password: string) => {
+    const trimmed = normalizeDigits(identifier).trim();
+    const normalizedPhone = trimmed.includes('@') ? null : normalizeEgyptMobile(trimmed);
     const data = await apiFetch<{ token: string; user: User }>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({
+        identifier: normalizedPhone ?? trimmed,
+        ...(trimmed.includes('@') ? { email: trimmed.toLowerCase() } : { phone: normalizedPhone ?? trimmed }),
+        password,
+      }),
     });
     setApiToken(data.token);
     setUser(data.user);
   };
 
-  const demoLogin = async (email: string) => {
-    const data = await apiFetch<{ token: string; user: User }>('/api/auth/demo-login', {
+  const register = async (payload: {
+    name: string; city?: string; phone?: string; address?: string; planId: string;
+    adminName: string; adminEmail: string; adminPhone?: string; adminPassword: string;
+  }) => {
+    const data = await apiFetch<{ token: string; user: User; trialEndsAt?: string }>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify(payload),
     });
     setApiToken(data.token);
     setUser(data.user);
   };
 
-  const switchMembership = async (nurseryId: string, role: 'admin' | 'teacher' | 'parent') => {
+  const switchMembership = async (nurseryId: string, role: 'admin' | 'teacher' | 'parent' | 'driver') => {
     const data = await apiFetch<{ token: string; activeMembership: User['activeMembership'] }>('/api/auth/switch-membership', {
       method: 'POST',
       body: JSON.stringify({ nurseryId, role }),
@@ -81,7 +94,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         login,
-        demoLogin,
+        register,
         switchMembership,
         logout,
         refreshUser,

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getDaylightPhase, getCairoSunTimes, DAYLIGHT_TIMEZONE } from '../src/utils/daylight';
+import { cairoDate, getDaylightPhase, getCairoSunTimes, DAYLIGHT_TIMEZONE } from '../src/utils/daylight';
 
 test('Cairo Nov 1 sunset matches the published 17:08 time within two minutes', () => {
   const { sunrise, sunset } = getCairoSunTimes(new Date('2026-11-01T15:15:00Z'));
@@ -29,4 +29,9 @@ test('Cairo calendar date rolls over at local midnight, including summer DST', (
   const hour = (date: Date) => Number(new Intl.DateTimeFormat('en-GB',{timeZone:DAYLIGHT_TIMEZONE,hour:'2-digit',hourCycle:'h23'}).format(date));
   assert.equal(hour(winter.sunset),17);
   assert.equal(hour(summer.sunset),19);
+});
+
+test('Cairo form dates use the Cairo civil day instead of UTC day', () => {
+  assert.equal(cairoDate(new Date('2026-11-01T22:30:00Z')), '2026-11-02');
+  assert.equal(cairoDate(new Date('2026-07-14T21:30:00Z')), '2026-07-15');
 });

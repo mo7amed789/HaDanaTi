@@ -5,6 +5,15 @@ export const DAYLIGHT_TIMEZONE = 'Africa/Cairo';
 const CAIRO = { latitude: 30.0444, longitude: 31.2357 };
 let cached: { key: string; sunrise: Date; sunset: Date; solarNoon: Date } | undefined;
 
+export function cairoDate(date = new Date(), dayOffset = 0): string {
+  const shifted = dayOffset === 0 ? date : new Date(date.getTime() + dayOffset * 24 * 60 * 60 * 1000);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: DAYLIGHT_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(shifted);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
 /** Astronomical sun times for Cairo's civil date, independent of the device timezone. */
 export function getCairoSunTimes(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-GB', {

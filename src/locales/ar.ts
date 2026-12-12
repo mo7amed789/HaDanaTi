@@ -7,7 +7,6 @@ export const ar = {
   appName: 'حضانتي',
   tagline: 'نظام إدارة الحضانات متعدد المنشآت',
   logout: 'تسجيل الخروج',
-  demoSwitcher: 'تبديل الحساب التجريبي',
   roles: {
     platformOwner: 'مدير المنصة',
     admin: 'مدير الحضانة',

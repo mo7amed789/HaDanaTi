@@ -1,8 +1,10 @@
 import { Router } from 'express';
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { db } from '../../db/database';
 import { requireAuth, requireNurseryRole, AuthenticatedRequest, logAudit } from '../../middleware/auth';
 import { canEnrollChild } from '../../../src/utils/billingRules';
+import { calculateProratedFee } from '../../../worker/working-calendar';
 
 export const childrenRouter = Router({ mergeParams: true });
 
@@ -150,6 +152,11 @@ childrenRouter.get('/:nurseryId/children/:childId', requireNurseryRole(['admin',
  */
 childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
+  const idempotencyKey = req.header('Idempotency-Key') || null;
+  if (idempotencyKey) {
+    const existing = db.prepare('SELECT id FROM children WHERE nursery_id = ? AND idempotency_key = ?').get(nurseryId, idempotencyKey) as { id: string } | undefined;
+    if (existing) return res.status(200).json({ success: true, childId: existing.id, message: 'تم تسجيل الطفل بالفعل' });
+  }
   const {
     firstName,
     lastName,
@@ -161,6 +168,7 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
     medicalNotes,
     emergencyContactName,
     emergencyContactPhone,
+    monthlyFeeOverridePiastres,
     pickupPersons, // optional array
   } = req.body;
 
@@ -210,12 +218,15 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
   const childId = `child-${Date.now()}`;
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
+  const effectiveEnrollmentDate = enrollmentDate || today;
+  const feeOverride = monthlyFeeOverridePiastres === undefined || monthlyFeeOverridePiastres === null || monthlyFeeOverridePiastres === '' ? null : Number(monthlyFeeOverridePiastres);
+  if (feeOverride !== null && (!Number.isInteger(feeOverride) || feeOverride < 0)) return res.status(400).json({ error: 'القيمة الشهرية الخاصة بالطفل غير صالحة' });
 
   db.prepare(`
     INSERT INTO children (
       id, nursery_id, classroom_id, first_name, last_name, date_of_birth,
       gender, enrollment_date, status, allergies, medical_notes,
-      emergency_contact_name, emergency_contact_phone, created_at
+      emergency_contact_name, emergency_contact_phone, monthly_fee_override_piastres, idempotency_key, created_at
     )
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)
   `).run(
@@ -226,13 +237,26 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
     lastName,
     dateOfBirth,
     gender,
-    enrollmentDate || today,
+    effectiveEnrollmentDate,
     allergies || null,
     medicalNotes || null,
     emergencyContactName || null,
     emergencyContactPhone || null,
+    feeOverride,
+    idempotencyKey,
     now
   );
+
+  const settings = db.prepare('SELECT * FROM nursery_settings WHERE nursery_id = ?').get(nurseryId) as { monthly_child_fee_piastres: number; proration_enabled: number; invoice_due_day: number; workdays_json: string; holidays_json: string } | undefined;
+  const monthlyFee = feeOverride ?? Number(settings?.monthly_child_fee_piastres ?? 0);
+  const periodStart = `${effectiveEnrollmentDate.slice(0, 7)}-01`;
+  const periodEnd = new Date(Date.UTC(Number(effectiveEnrollmentDate.slice(0, 4)), Number(effectiveEnrollmentDate.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  const calendar = { workdays: JSON.parse(settings?.workdays_json || '[0,1,2,3,4]') as number[], holidays: JSON.parse(settings?.holidays_json || '[]') as string[] };
+  const amount = Number(settings?.proration_enabled ?? 1) ? calculateProratedFee(monthlyFee, effectiveEnrollmentDate, periodStart, periodEnd, calendar) : monthlyFee;
+  const dueDay = Math.min(Number(settings?.invoice_due_day ?? 1), Number(periodEnd.slice(8, 10)));
+  const invoiceCount = (db.prepare('SELECT COUNT(*) AS count FROM child_fee_invoices WHERE nursery_id = ?').get(nurseryId) as { count: number }).count + 1;
+  const invoiceNumber = `INV-${periodStart.slice(0, 7).replace('-', '')}-${String(invoiceCount).padStart(4, '0')}`;
+  db.prepare(`INSERT INTO child_fee_invoices (id, nursery_id, child_id, invoice_number, title, amount_piastres, due_date, status, billing_period, is_automatic, period_start, period_end, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'unpaid', ?, 1, ?, ?, ?)`).run(`inv-${Date.now()}`, nurseryId, childId, invoiceNumber, `اشتراك شهر ${periodStart.slice(0, 7)}`, amount, `${periodStart.slice(0, 8)}${String(dueDay).padStart(2, '0')}`, periodStart.slice(0, 7), periodStart, periodEnd, now);
 
   // Add initial authorized pickup persons if provided
   if (Array.isArray(pickupPersons)) {
@@ -249,7 +273,7 @@ childrenRouter.post('/:nurseryId/children', requireNurseryRole(['admin']), (req:
 
   logAudit(req.user!.id, 'CREATE_CHILD', 'child', childId, nurseryId, { name: `${firstName} ${lastName}`, classroomId });
 
-  res.status(201).json({ success: true, childId, message: 'تم تسجيل الطفل بنجاح' });
+  res.status(201).json({ success: true, childId, invoiceNumber, message: 'تم تسجيل الطفل وإنشاء فاتورة الاشتراك الأولى بنجاح' });
 });
 
 /**
@@ -354,20 +378,30 @@ childrenRouter.post('/:nurseryId/children/:childId/parents', requireNurseryRole(
   if (!parentEmail || !relationship) {
     return res.status(400).json({ error: 'بريد ولي الأمر وصلة القرابة مطلوبان' });
   }
+  const email = String(parentEmail).trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return res.status(400).json({ error: 'بريد إلكتروني غير صالح' });
+  }
 
   // 1. Find or create user
-  let user = db.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?)').get(parentEmail) as { id: string } | undefined;
+  let user = db.prepare('SELECT id, is_platform_owner FROM users WHERE LOWER(email) = LOWER(?)').get(email) as { id: string; is_platform_owner?: number } | undefined;
+  if (user && Number(user.is_platform_owner) === 1) {
+    return res.status(400).json({ error: 'لا يمكن ربط حساب مدير المنصة كولي أمر' });
+  }
   const now = new Date().toISOString();
 
   if (!user) {
-    const userId = `user-${Date.now()}`;
+    const userId = `user-${crypto.randomUUID()}`;
     const salt = bcrypt.genSaltSync(10);
-    const passHash = bcrypt.hashSync(parentPassword || 'Password123!', salt);
+    const initialPassword = parentPassword && String(parentPassword).trim().length >= 8
+      ? String(parentPassword).trim()
+      : crypto.randomBytes(12).toString('base64url');
+    const passHash = bcrypt.hashSync(initialPassword, salt);
 
     db.prepare(`
       INSERT INTO users (id, email, password_hash, full_name, phone, is_platform_owner, created_at)
       VALUES (?, ?, ?, ?, ?, 0, ?)
-    `).run(userId, parentEmail, passHash, parentName || 'ولي أمر', parentPhone || null, now);
+    `).run(userId, email, passHash, parentName || 'ولي أمر', parentPhone || null, now);
     user = { id: userId };
   }
 

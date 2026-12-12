@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { AbsenceNotice, ContactChangeRequest } from '../../types';
 import { apiFetch } from '../../services/api';
+import { Toast } from '../common/Toast';
 import { Clock, CheckCircle, XCircle, AlertCircle, Phone, Calendar } from 'lucide-react';
 
 export const ParentRequestsManager: React.FC = () => {
@@ -71,11 +72,7 @@ export const ParentRequestsManager: React.FC = () => {
         </p>
       </div>
 
-      {message && (
-        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
-          {message}
-        </div>
-      )}
+      {message && <Toast message={message} onClose={() => setMessage('')} />}
 
       {error && (
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">

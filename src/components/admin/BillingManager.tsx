@@ -3,8 +3,11 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { Invoice, Child } from '../../types';
 import { apiFetch } from '../../services/api';
+import { cairoDate } from '../../utils/daylight';
 import { ReceiptModal } from '../common/ReceiptModal';
+import { Toast } from '../common/Toast';
 import { Plus, DollarSign, Printer, RotateCcw, CheckCircle, Clock, AlertCircle } from 'lucide-react';
+import { validateIsoDate, validateTextField } from '../../utils/validation';
 
 export const BillingManager: React.FC = () => {
   const { user } = useAuth();
@@ -21,7 +24,7 @@ export const BillingManager: React.FC = () => {
     childId: '',
     title: 'مصروفات شهر نوفمبر 2026',
     amountEgp: '2500',
-    dueDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    dueDate: cairoDate(new Date(), 10),
   });
 
   // Record Payment Modal
@@ -30,7 +33,7 @@ export const BillingManager: React.FC = () => {
     amountEgp: '',
     paymentMethod: 'cash',
     referenceNo: '',
-    paymentDate: new Date().toISOString().slice(0, 10),
+    paymentDate: cairoDate(),
   });
 
   // Reversal Modal
@@ -68,17 +71,28 @@ export const BillingManager: React.FC = () => {
 
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!invoiceForm.childId) { setError('يرجى اختيار الطفل أولاً'); return; }
+    const titleCheck = validateTextField(invoiceForm.title, 'وصف الفاتورة', { required: true, min: 2, max: 160 });
+    if (!titleCheck.ok) { setError(titleCheck.error); return; }
+    const amountEgp = parseFloat(invoiceForm.amountEgp);
+    if (!Number.isFinite(amountEgp) || amountEgp < 1 || amountEgp > 500000) {
+      setError('مبلغ الفاتورة يجب أن يكون بين 1 و 500,000 جنيه مصري');
+      return;
+    }
+    const dueCheck = validateIsoDate(invoiceForm.dueDate, 'تاريخ الاستحقاق', { required: true });
+    if (!dueCheck.ok) { setError(dueCheck.error); return; }
+
     setError('');
     setMessage('');
     try {
-      const amountPiastres = Math.round(parseFloat(invoiceForm.amountEgp) * 100);
+      const amountPiastres = Math.round(amountEgp * 100);
       await apiFetch(`/api/nurseries/${nurseryId}/invoices`, {
         method: 'POST',
         body: JSON.stringify({
           childId: invoiceForm.childId,
-          title: invoiceForm.title,
+          title: titleCheck.value,
           amountPiastres,
-          dueDate: invoiceForm.dueDate,
+          dueDate: dueCheck.value,
         }),
       });
       setMessage('تم إصدار الفاتورة بنجاح');
@@ -87,7 +101,7 @@ export const BillingManager: React.FC = () => {
         childId: '',
         title: 'مصروفات شهر نوفمبر 2026',
         amountEgp: '2500',
-        dueDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        dueDate: cairoDate(new Date(), 10),
       });
       loadData();
     } catch (err: any) {
@@ -98,10 +112,20 @@ export const BillingManager: React.FC = () => {
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedInvoiceForPay) return;
+    const amountEgp = parseFloat(paymentForm.amountEgp);
+    const amountPiastres = Math.round(amountEgp * 100);
+    if (!Number.isFinite(amountEgp) || amountPiastres <= 0) {
+      setError('مبلغ السداد يجب أن يكون أكبر من صفر');
+      return;
+    }
+    if (amountPiastres > selectedInvoiceForPay.remainingPiastres) {
+      setError(`المبلغ أكبر من الرصيد المتبقي (${selectedInvoiceForPay.remainingFormatted})`);
+      return;
+    }
+
     setError('');
     setMessage('');
     try {
-      const amountPiastres = Math.round(parseFloat(paymentForm.amountEgp) * 100);
       const res = await apiFetch<any>(`/api/nurseries/${nurseryId}/payments`, {
         method: 'POST',
         body: JSON.stringify({
@@ -130,6 +154,7 @@ export const BillingManager: React.FC = () => {
   const totalInvoicedPiastres = invoices.reduce((sum, i) => sum + (i.status !== 'cancelled' ? i.amount_piastres : 0), 0);
   const totalPaidPiastres = invoices.reduce((sum, i) => sum + i.paid_piastres, 0);
   const totalOutstandingPiastres = Math.max(0, totalInvoicedPiastres - totalPaidPiastres);
+  const selectedPaymentMaxEgp = Math.max(0.01, (selectedInvoiceForPay?.remainingPiastres ?? 0) / 100);
 
   return (
     <div className="space-y-6">
@@ -152,11 +177,7 @@ export const BillingManager: React.FC = () => {
         </button>
       </div>
 
-      {message && (
-        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
-          {message}
-        </div>
-      )}
+      {message && <Toast message={message} onClose={() => setMessage('')} />}
 
       {error && (
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
@@ -287,7 +308,7 @@ export const BillingManager: React.FC = () => {
                     </div></td>
                     <td data-label="الإجراءات" className="py-3 px-4 text-end"><div className="record-value">
                       <div className="inline-flex items-center gap-2">
-                        {inv.status !== 'paid' && (
+                        {inv.status !== 'paid' && inv.remainingPiastres > 0 && (
                           <button
                             onClick={() => {
                               setSelectedInvoiceForPay(inv);
@@ -421,8 +442,8 @@ export const BillingManager: React.FC = () => {
                 <input id="BillingManager-field-5"
                   type="number"
                   required
-                  min="1"
-                  max={(selectedInvoiceForPay.remainingPiastres / 100).toFixed(2)}
+                  min="0.01"
+                  max={selectedPaymentMaxEgp.toFixed(2)}
                   step="0.01"
                   value={paymentForm.amountEgp}
                   onChange={(e) => setPaymentForm({ ...paymentForm, amountEgp: e.target.value })}

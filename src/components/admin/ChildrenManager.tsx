@@ -1,9 +1,20 @@
 import { Modal } from '../common/Modal';
-import React, { useState, useEffect } from 'react';
+import { Toast } from '../common/Toast';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { Child, Classroom, AuthorizedPickup } from '../../types';
 import { apiFetch } from '../../services/api';
+import { cairoDate } from '../../utils/daylight';
 import { Users, Plus, Search, Shield, UserPlus, Phone, HeartPulse, Check, X, Eye } from 'lucide-react';
+import {
+  isValidEmail,
+  normalizeEmail,
+  validateEgyptMobileField,
+  validateEgyptNationalId,
+  validateEgyptPhoneField,
+  validateIsoDate,
+  validateTextField,
+} from '../../utils/validation';
 
 export const ChildrenManager: React.FC = () => {
   const { user } = useAuth();
@@ -23,7 +34,7 @@ export const ChildrenManager: React.FC = () => {
     dateOfBirth: '2022-05-10',
     gender: 'male',
     classroomId: '',
-    enrollmentDate: new Date().toISOString().slice(0, 10),
+    enrollmentDate: cairoDate(),
     allergies: '',
     medicalNotes: '',
     emergencyContactName: '',
@@ -47,6 +58,8 @@ export const ChildrenManager: React.FC = () => {
 
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [creatingChild, setCreatingChild] = useState(false);
+  const creatingChildRef = useRef(false);
 
   const loadData = async () => {
     if (!nurseryId) return;
@@ -71,12 +84,31 @@ export const ChildrenManager: React.FC = () => {
 
   const handleCreateChild = async (e: React.FormEvent) => {
     e.preventDefault();
+    const firstCheck = validateTextField(newChild.firstName, 'الاسم الأول', { required: true, min: 1, max: 80 });
+    if (!firstCheck.ok) { setError(firstCheck.error); return; }
+    const lastCheck = validateTextField(newChild.lastName, 'اسم العائلة', { required: true, min: 1, max: 80 });
+    if (!lastCheck.ok) { setError(lastCheck.error); return; }
+    const dobCheck = validateIsoDate(newChild.dateOfBirth, 'تاريخ الميلاد', { required: true, notFuture: true, maxDate: cairoDate() });
+    if (!dobCheck.ok) { setError(dobCheck.error); return; }
+    const phoneCheck = validateEgyptPhoneField(newChild.emergencyContactPhone, 'هاتف الطوارئ', false);
+    if (!phoneCheck.ok) { setError(phoneCheck.error); return; }
+
     setError('');
     setMessage('');
+    if (creatingChildRef.current) return;
+    creatingChildRef.current = true;
+    setCreatingChild(true);
     try {
       await apiFetch(`/api/nurseries/${nurseryId}/children`, {
         method: 'POST',
-        body: JSON.stringify(newChild),
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({
+          ...newChild,
+          firstName: firstCheck.value,
+          lastName: lastCheck.value,
+          dateOfBirth: dobCheck.value,
+          emergencyContactPhone: phoneCheck.value ?? '',
+        }),
       });
       setMessage('تم تسجيل الطفل بنجاح');
       setShowAddModal(false);
@@ -86,7 +118,7 @@ export const ChildrenManager: React.FC = () => {
         dateOfBirth: '2022-05-10',
         gender: 'male',
         classroomId: '',
-        enrollmentDate: new Date().toISOString().slice(0, 10),
+        enrollmentDate: cairoDate(),
         allergies: '',
         medicalNotes: '',
         emergencyContactName: '',
@@ -95,6 +127,9 @@ export const ChildrenManager: React.FC = () => {
       loadData();
     } catch (err: any) {
       setError(err.message || 'فشل تسجيل الطفل');
+    } finally {
+      creatingChildRef.current = false;
+      setCreatingChild(false);
     }
   };
 
@@ -112,10 +147,23 @@ export const ChildrenManager: React.FC = () => {
   const handleAddPickup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedChild) return;
+    const nameCheck = validateTextField(pickupData.name, 'اسم المفوض', { required: true, min: 2, max: 100 });
+    if (!nameCheck.ok) { setError(nameCheck.error); return; }
+    const phoneCheck = validateEgyptPhoneField(pickupData.phone, 'رقم هاتف المفوض', true);
+    if (!phoneCheck.ok) { setError(phoneCheck.error); return; }
+    const nidCheck = validateEgyptNationalId(pickupData.nationalId);
+    if (!nidCheck.ok) { setError(nidCheck.error); return; }
+
+    setError('');
     try {
       await apiFetch(`/api/nurseries/${nurseryId}/children/${selectedChild.id}/pickups`, {
         method: 'POST',
-        body: JSON.stringify(pickupData),
+        body: JSON.stringify({
+          ...pickupData,
+          name: nameCheck.value,
+          phone: phoneCheck.value,
+          nationalId: nidCheck.value ?? '',
+        }),
       });
       setShowAddPickup(false);
       setPickupData({ name: '', relationship: 'مفوض استلام', phone: '', nationalId: '', isPrimary: false });
@@ -128,10 +176,19 @@ export const ChildrenManager: React.FC = () => {
   const handleLinkParent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedChild) return;
+    if (!isValidEmail(parentData.parentEmail)) { setError('البريد الإلكتروني لولي الأمر غير صالح'); return; }
+    const phoneCheck = validateEgyptMobileField(parentData.parentPhone, 'رقم الموبايل المصري لولي الأمر', true);
+    if (!phoneCheck.ok) { setError(phoneCheck.error); return; }
+
+    setError('');
     try {
       await apiFetch(`/api/nurseries/${nurseryId}/children/${selectedChild.id}/parents`, {
         method: 'POST',
-        body: JSON.stringify(parentData),
+        body: JSON.stringify({
+          ...parentData,
+          parentEmail: normalizeEmail(parentData.parentEmail),
+          parentPhone: phoneCheck.value,
+        }),
       });
       setShowLinkParent(false);
       setParentData({ parentEmail: '', parentName: '', parentPhone: '', relationship: 'father' });
@@ -162,7 +219,7 @@ export const ChildrenManager: React.FC = () => {
           </p>
         </div>
         <button
-          onClick={() => setShowAddModal(true)}
+          onClick={() => { setError(''); setShowAddModal(true); }}
           className="px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white transition-colors flex items-center gap-1.5 shadow-xs"
         >
           <Plus className="w-4 h-4" />
@@ -170,13 +227,9 @@ export const ChildrenManager: React.FC = () => {
         </button>
       </div>
 
-      {message && (
-        <div role="status" className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
-          {message}
-        </div>
-      )}
+      {message && <Toast message={message} onClose={() => setMessage('')} />}
 
-      {error && (
+      {error && !showAddModal && (
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
           {error}
         </div>
@@ -291,6 +344,11 @@ export const ChildrenManager: React.FC = () => {
             <h3 className="font-bold text-base text-neutral-900 mb-4 pb-2 border-b border-neutral-100">
               تسجيل وقيد طفل جديد بالحضانة
             </h3>
+            {error && (
+              <div className="form-error !mt-0 !mb-4" role="alert" aria-live="assertive">
+                {error}
+              </div>
+            )}
             <form onSubmit={handleCreateChild} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -413,9 +471,10 @@ export const ChildrenManager: React.FC = () => {
                 </button>
                 <button
                   type="submit"
+                  disabled={creatingChild}
                   className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold"
                 >
-                  حفظ وتسجيل الطفل
+                  {creatingChild ? 'جارٍ تسجيل الطفل…' : 'حفظ وتسجيل الطفل'}
                 </button>
               </div>
             </form>
@@ -624,7 +683,8 @@ export const ChildrenManager: React.FC = () => {
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="tel"
-                        placeholder="رقم الهاتف"
+                        required
+                        placeholder="رقم الموبايل المصري (010...) *"
                         value={parentData.parentPhone}
                         onChange={(e) => setParentData({ ...parentData, parentPhone: e.target.value })}
                         className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono text-end"
