@@ -74,7 +74,7 @@ export const Navbar: React.FC<{ currentTab: string; onTabChange: (tab: string) =
       <div className="sidebar-footer">صُنع لأيام مليئة بالحياة <Heart size={14} /></div>
     </aside>
     <header className="app-topbar no-print">
-      <div className="topbar-title"><span className="mobile-brand"><BrandLogo className="brand-logo-sm" /></span><span className="desktop-greeting">{daylight.greeting}</span><time className="topbar-date" dateTime={cairoDate()}>{new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date())}</time></div>
+      <div className="topbar-title"><span className="mobile-brand"><BrandLogo className="brand-logo-sm" /></span><span className="topbar-kicker">{user.activeMembership?.nurseryName || 'إدارة منصة حضانتي'} <span className="topbar-kicker-dot" /> {roleLabel}</span><strong className="desktop-greeting">{daylight.greeting}</strong><time className="topbar-date" dateTime={cairoDate()}>{new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date())}</time></div>
       <div className="topbar-weather"><WeatherForecast compact /></div><div className="topbar-actions">
         <NotificationBell onNavigate={navigate} />
         <div className="profile-chip"><span className="profile-avatar">{user.fullName.charAt(0)}</span><span><strong>{user.fullName}</strong><small>{roleLabel}</small></span></div>
