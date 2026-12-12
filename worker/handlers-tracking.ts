@@ -122,18 +122,19 @@ export async function listTrips(env: Env, nurseryId: string) {
 
 export async function createTrip(env: Env, ctx: NurseryContext, body: Body) {
   const childIds: string[] = Array.isArray(body?.childIds) ? [...new Set(body.childIds.map(String).filter(Boolean))] : [];
-  if (!childIds.length || isBlank(body?.driverUserId)) throw AppException.bad('اختر الأطفال والسائق/المرافق أولاً');
+  if (!childIds.length || isBlank(body?.driverUserId)) throw AppException.bad('اختر الأطفال والسائق أولاً');
   if (childIds.length > 100) throw AppException.bad('الحد الأقصى للأطفال في الرحلة الواحدة ١٠٠ طفل');
-  const driverUserId = requireText(body.driverUserId, 'السائق/المرافق', 1, 80);
+  // A driver can only create their own trips. An admin assigns any approved driver.
+  const driverUserId = requireText(ctx.role === 'driver' ? ctx.userId : body.driverUserId, 'السائق/المرافق', 1, 80);
   const vehicleLabel = optionalText(body?.vehicleLabel, 'وصف الحافلة', 60);
   const direction = isBlank(body?.direction)
     ? 'to_home'
     : requireEnum(body.direction, ['to_nursery', 'to_home'] as const, 'اتجاه الرحلة غير صالح');
   const approved = await one(env,
     `SELECT m.id FROM nursery_memberships m JOIN users u ON u.id = m.user_id
-      WHERE u.id = ? AND m.nursery_id = ? AND m.is_active = 1 AND m.role IN ('driver', 'teacher', 'admin')`,
+      WHERE u.id = ? AND m.nursery_id = ? AND m.is_active = 1 AND m.role = 'driver'`,
     driverUserId, ctx.nurseryId);
-  if (!approved) throw AppException.bad('السائق/المرافق غير معتمد في هذه الحضانة');
+  if (!approved) throw AppException.bad('السائق غير معتمد في هذه الحضانة');
 
   const tripId = newId('trip');
   const stmts: D1PreparedStatement[] = [
@@ -145,11 +146,24 @@ export async function createTrip(env: Env, ctx: NurseryContext, body: Body) {
   const ph = childIds.map(() => '?').join(',');
   const kids = await all<Row>(env,
     `SELECT id, home_lat, home_lng, home_label FROM children WHERE nursery_id = ? AND id IN (${ph})`, ctx.nurseryId, ...childIds);
+  const homeList: Array<{ childId?: unknown; label?: unknown; lat?: unknown; lng?: unknown }> = Array.isArray(body?.homes) ? body.homes : [];
+  const homeByChild = new Map(homeList.map((h) => [String(h?.childId), h]));
   for (const child of kids) {
+    const home = homeByChild.get(String(child.id));
+    const label = optionalText(home?.label, 'عنوان المنزل', 200) ?? (child.home_label ? String(child.home_label) : null);
+    const lat = home?.lat !== undefined && home?.lat !== null && home?.lat !== '' && Number.isFinite(Number(home.lat))
+      ? Number(home.lat)
+      : (child.home_lat === null || child.home_lat === undefined ? null : Number(child.home_lat));
+    const lng = home?.lng !== undefined && home?.lng !== null && home?.lng !== '' && Number.isFinite(Number(home.lng))
+      ? Number(home.lng)
+      : (child.home_lng === null || child.home_lng === undefined ? null : Number(child.home_lng));
     stmts.push(stmt(env,
       'INSERT INTO trip_children (id, nursery_id, trip_id, child_id, home_lat, home_lng, home_label) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      `tc-${tripId}-${child.id}`, ctx.nurseryId, tripId, child.id,
-      child.home_lat ?? null, child.home_lng ?? null, child.home_label ?? null));
+      `tc-${tripId}-${child.id}`, ctx.nurseryId, tripId, child.id, lat, lng, label));
+    // Remember the address for the next trips.
+    if (home) stmts.push(stmt(env,
+      'UPDATE children SET home_label = ?, home_lat = ?, home_lng = ? WHERE id = ? AND nursery_id = ?',
+      label, lat, lng, child.id, ctx.nurseryId));
   }
   await batch(env, stmts);
   await audit(env, ctx.userId, 'CREATE_TRIP', 'trip', tripId, ctx.nurseryId, { childIds: body.childIds, driverUserId: body.driverUserId, direction: body.direction });

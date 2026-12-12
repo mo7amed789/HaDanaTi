@@ -145,21 +145,24 @@ trackingRouter.get('/:nurseryId/trips', requireNurseryRole(['admin', 'teacher', 
   res.json({ trips });
 });
 
-trackingRouter.post('/:nurseryId/trips', requireNurseryRole(['admin']), (req: AuthenticatedRequest, res) => {
+trackingRouter.post('/:nurseryId/trips', requireNurseryRole(['admin', 'driver']), (req: AuthenticatedRequest, res) => {
   const nurseryId = req.params.nurseryId;
-  const { childIds, driverUserId, vehicleLabel, direction } = req.body as {
+  const { childIds, vehicleLabel, direction, homes } = req.body as {
     childIds?: string[]; driverUserId?: string; vehicleLabel?: string; direction?: string;
+    homes?: Array<{ childId?: string; label?: string; lat?: number | null; lng?: number | null }>;
   };
+  // A driver creates only their own trips.
+  const driverUserId = req.membership!.role === 'driver' ? req.user!.id : (req.body.driverUserId as string | undefined);
 
   if (!Array.isArray(childIds) || childIds.length === 0 || !driverUserId) {
-    return res.status(400).json({ error: 'اختر الأطفال والسائق/المرافق أولاً' });
+    return res.status(400).json({ error: 'اختر الأطفال والسائق أولاً' });
   }
 
   const driver = db.prepare(`
     SELECT u.id FROM users u JOIN nursery_memberships m ON m.user_id = u.id
-    WHERE u.id = ? AND m.nursery_id = ? AND m.is_active = 1 AND m.role IN ('driver', 'teacher', 'admin')
+    WHERE u.id = ? AND m.nursery_id = ? AND m.is_active = 1 AND m.role = 'driver'
   `).get(driverUserId, nurseryId);
-  if (!driver) return res.status(400).json({ error: 'السائق/المرافق غير معتمد في هذه الحضانة' });
+  if (!driver) return res.status(400).json({ error: 'السائق غير معتمد في هذه الحضانة' });
 
   const tripId = `trip-${Date.now()}`;
   const now = new Date().toISOString();
@@ -169,11 +172,18 @@ trackingRouter.post('/:nurseryId/trips', requireNurseryRole(['admin']), (req: Au
 
   const insertChild = db.prepare(`INSERT OR IGNORE INTO trip_children (id, nursery_id, trip_id, child_id, home_lat, home_lng, home_label)
                                    VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  const homeByChild = new Map((Array.isArray(homes) ? homes : []).map((h) => [String(h?.childId), h]));
+  const updateChildHome = db.prepare('UPDATE children SET home_label = ?, home_lat = ?, home_lng = ? WHERE id = ? AND nursery_id = ?');
   for (const childId of childIds) {
     const child = db.prepare('SELECT id, home_lat, home_lng, home_label FROM children WHERE id = ? AND nursery_id = ?')
       .get(childId, nurseryId) as { id: string; home_lat: number | null; home_lng: number | null; home_label: string | null } | undefined;
     if (!child) continue;
-    insertChild.run(`tc-${tripId}-${childId}`, nurseryId, tripId, childId, child.home_lat, child.home_lng, child.home_label);
+    const home = homeByChild.get(String(childId));
+    const label = home?.label?.trim() || child.home_label;
+    const lat = home?.lat ?? child.home_lat;
+    const lng = home?.lng ?? child.home_lng;
+    insertChild.run(`tc-${tripId}-${childId}`, nurseryId, tripId, childId, lat, lng, label);
+    if (home) updateChildHome.run(label ?? null, lat ?? null, lng ?? null, childId, nurseryId);
   }
 
   logAudit(req.user!.id, 'CREATE_TRIP', 'trip', tripId, nurseryId, { childIds, driverUserId, direction });
