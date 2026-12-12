@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import type { Child, Classroom, AuthorizedPickup } from '../../types';
 import { apiFetch } from '../../services/api';
 import { cairoDate } from '../../utils/daylight';
+import { formatShortDate } from '../../utils/format';
 import { Users, Plus, Search, Shield, UserPlus, Phone, HeartPulse, Check, X, Eye } from 'lucide-react';
 import {
   isValidEmail,
@@ -13,6 +14,7 @@ import {
   validateEgyptNationalId,
   validateEgyptPhoneField,
   validateIsoDate,
+  validatePasswordStrength,
   validateTextField,
 } from '../../utils/validation';
 
@@ -40,6 +42,10 @@ export const ChildrenManager: React.FC = () => {
     emergencyContactName: '',
     emergencyContactPhone: '',
   });
+
+  // Optional parent account created with the child
+  const [createParentAccount, setCreateParentAccount] = useState(false);
+  const [parentAccount, setParentAccount] = useState({ name: '', phone: '', email: '', password: '', relationship: 'father' });
 
   // Selected Child Profile Modal State
   const [selectedChild, setSelectedChild] = useState<Child | null>(null);
@@ -93,13 +99,30 @@ export const ChildrenManager: React.FC = () => {
     const phoneCheck = validateEgyptPhoneField(newChild.emergencyContactPhone, 'هاتف الطوارئ', false);
     if (!phoneCheck.ok) { setError(phoneCheck.error); return; }
 
+    // Validate the parent account before the child is written.
+    let parentName = '';
+    let parentMobile = '';
+    let parentEmail = '';
+    if (createParentAccount) {
+      const pName = validateTextField(parentAccount.name, 'اسم ولي الأمر', { required: true, min: 2, max: 100 });
+      if (!pName.ok) { setError(pName.error); return; }
+      const pPhone = validateEgyptMobileField(parentAccount.phone, 'رقم موبايل ولي الأمر', true);
+      if (!pPhone.ok) { setError(pPhone.error); return; }
+      if (parentAccount.email.trim() && !isValidEmail(parentAccount.email)) { setError('بريد ولي الأمر غير صالح'); return; }
+      const pPass = validatePasswordStrength(parentAccount.password, 10, 'كلمة مرور ولي الأمر');
+      if (!pPass.ok) { setError(pPass.error); return; }
+      parentName = pName.value ?? parentAccount.name.trim();
+      parentMobile = pPhone.value ?? parentAccount.phone.trim();
+      parentEmail = parentAccount.email.trim() ? normalizeEmail(parentAccount.email) : '';
+    }
+
     setError('');
     setMessage('');
     if (creatingChildRef.current) return;
     creatingChildRef.current = true;
     setCreatingChild(true);
     try {
-      await apiFetch(`/api/nurseries/${nurseryId}/children`, {
+      const created = await apiFetch<{ childId?: string }>(`/api/nurseries/${nurseryId}/children`, {
         method: 'POST',
         headers: { 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({
@@ -110,8 +133,28 @@ export const ChildrenManager: React.FC = () => {
           emergencyContactPhone: phoneCheck.value ?? '',
         }),
       });
-      setMessage('تم تسجيل الطفل بنجاح');
+      let parentWarning = '';
+      if (createParentAccount && created.childId) {
+        try {
+          await apiFetch(`/api/nurseries/${nurseryId}/children/${created.childId}/parents`, {
+            method: 'POST',
+            body: JSON.stringify({
+              parentName,
+              parentPhone: parentMobile,
+              parentEmail: parentEmail || undefined,
+              parentPassword: parentAccount.password,
+              relationship: parentAccount.relationship,
+            }),
+          });
+        } catch (parentErr) {
+          parentWarning = parentErr instanceof Error ? ` تم تسجيل الطفل، لكن حساب ولي الأمر لم يُنشأ: ${parentErr.message}` : ' تم تسجيل الطفل، لكن حساب ولي الأمر لم يُنشأ.';
+        }
+      }
+      setMessage(`تم تسجيل الطفل بنجاح.${parentWarning ? '' : createParentAccount ? ' وحساب ولي الأمر جاهز.' : ''}`);
+      if (parentWarning) setError(parentWarning.trim());
       setShowAddModal(false);
+      setCreateParentAccount(false);
+      setParentAccount({ name: '', phone: '', email: '', password: '', relationship: 'father' });
       setNewChild({
         firstName: '',
         lastName: '',
@@ -229,11 +272,7 @@ export const ChildrenManager: React.FC = () => {
 
       {message && <Toast message={message} onClose={() => setMessage('')} />}
 
-      {error && !showAddModal && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
-          {error}
-        </div>
-      )}
+      {error && !showAddModal && <Toast message={error} variant="error" onClose={() => setError('')} />}
 
       {/* Filter and Search Bar */}
       <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
@@ -306,7 +345,7 @@ export const ChildrenManager: React.FC = () => {
                       <span className="font-medium text-neutral-800">{c.classroom_name || 'غير مسند لفصل'}</span>
                     </div></td>
                     <td data-label="تاريخ الميلاد" className="py-3 px-4 font-mono tabular-nums text-neutral-600"><div className="record-value">
-                      <bdi dir="ltr">{c.date_of_birth}</bdi>
+                      <bdi dir="ltr">{formatShortDate(c.date_of_birth)}</bdi>
                     </div></td>
                     <td data-label="ولي الأمر المرتبط" className="py-3 px-4 text-neutral-700"><div className="record-value">
                       {c.parents_names || <span className="text-amber-600 text-[13px]">غير مربوط بحساب</span>}
@@ -461,6 +500,72 @@ export const ChildrenManager: React.FC = () => {
                 </div>
               </div>
 
+              <div className="rounded-xl border border-neutral-200 p-3.5 space-y-3">
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={createParentAccount}
+                    onChange={(e) => setCreateParentAccount(e.target.checked)}
+                  />
+                  <span>
+                    <span className="block font-bold text-neutral-900">إنشاء حساب ولي أمر مع الطفل</span>
+                    <span className="block text-[12px] text-neutral-500 mt-0.5">يدخل ولي الأمر برقم الموبايل، ويتابع طفله من بوابته.</span>
+                  </span>
+                </label>
+
+                {createParentAccount && (
+                  <div className="space-y-3 pt-1">
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        placeholder="اسم ولي الأمر *"
+                        value={parentAccount.name}
+                        onChange={(e) => setParentAccount({ ...parentAccount, name: e.target.value })}
+                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs"
+                      />
+                      <select
+                        value={parentAccount.relationship}
+                        onChange={(e) => setParentAccount({ ...parentAccount, relationship: e.target.value })}
+                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs bg-white"
+                      >
+                        <option value="father">الأب</option>
+                        <option value="mother">الأم</option>
+                        <option value="guardian">ولي الأمر / وصي</option>
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="tel"
+                        inputMode="tel"
+                        dir="ltr"
+                        placeholder="رقم موبايل ولي الأمر *"
+                        value={parentAccount.phone}
+                        onChange={(e) => setParentAccount({ ...parentAccount, phone: e.target.value })}
+                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono"
+                      />
+                      <input
+                        type="email"
+                        dir="ltr"
+                        placeholder="البريد الإلكتروني (اختياري)"
+                        value={parentAccount.email}
+                        onChange={(e) => setParentAccount({ ...parentAccount, email: e.target.value })}
+                        className="px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      placeholder="كلمة مرور مؤقتة * (١٠ أحرف على الأقل)"
+                      value={parentAccount.password}
+                      onChange={(e) => setParentAccount({ ...parentAccount, password: e.target.value })}
+                      className="w-full px-2.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-mono"
+                    />
+                    <p className="text-[12px] text-neutral-500">شارك كلمة المرور مع ولي الأمر. يمكنه تغييرها لاحقًا.</p>
+                  </div>
+                )}
+              </div>
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-100">
                 <button
                   type="button"
@@ -510,7 +615,7 @@ export const ChildrenManager: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-neutral-500 block text-[13px]">تاريخ الميلاد:</span>
-                  <span className="font-mono tabular-nums text-neutral-900"><bdi dir="ltr">{selectedChild.date_of_birth}</bdi></span>
+                  <span className="tabular-nums text-neutral-900"><bdi dir="ltr">{formatShortDate(selectedChild.date_of_birth)}</bdi></span>
                 </div>
                 <div>
                   <span className="text-neutral-500 block text-[13px]">تاريخ القيد:</span>

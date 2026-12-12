@@ -149,7 +149,7 @@ export const SettingsManager: React.FC = () => {
         <p className="text-xs text-neutral-500 mt-1">عدّل بيانات حضانتك، وأنشئ حسابات المعلمات والسائقين والمديرين الإضافيين.</p>
         <button type="button" className="text-button mt-2" onClick={openNurserySetup}><Wand2 size={15} /> معالج الإعداد السريع</button>
       </div>
-      {error && <div className="form-error" role="alert">{error}</div>}
+      {error && <Toast message={error} variant="error" onClose={() => setError('')} />}
       {message && <Toast message={message} onClose={() => setMessage('')} />}
 
       <section className="panel" aria-labelledby="settings-heading">

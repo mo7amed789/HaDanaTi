@@ -7,6 +7,7 @@ import { ReceiptModal } from '../common/ReceiptModal';
 import { TripLiveMap } from './TripLiveMap';
 import { Toast } from '../common/Toast';
 import { cairoDate } from '../../utils/daylight';
+import { formatArabicDate, formatShortDate } from '../../utils/format';
 import { Baby, Calendar, Clock, Utensils, Moon, Activity, Printer, Send, ShieldAlert, HeartHandshake, CheckCircle2 } from 'lucide-react';
 import { validateEgyptPhoneField, validateIsoDate, validateTextField } from '../../utils/validation';
 
@@ -213,11 +214,7 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
 
       {message && <Toast message={message} onClose={() => setMessage('')} />}
 
-      {error && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
-          {error}
-        </div>
-      )}
+      {error && <Toast message={error} variant="error" onClose={() => setError('')} />}
 
       {loading && <div className="panel" role="status">جارٍ تحميل تفاصيل طفلك…</div>}
       {/* Selected Child Info Strip */}
@@ -232,7 +229,7 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                 {selectedChild.first_name} {selectedChild.last_name}
               </div>
               <div className="text-neutral-500 text-[13px] mt-0.5">
-                فصل: <span className="font-semibold text-neutral-800">{selectedChild.classroom_name || 'غير محدد'}</span> · تاريخ الميلاد: <span className="font-mono tabular-nums"><bdi dir="ltr">{selectedChild.date_of_birth}</bdi></span>
+                فصل: <span className="font-semibold text-neutral-800">{selectedChild.classroom_name || 'غير محدد'}</span> · تاريخ الميلاد: <span className="tabular-nums">{formatShortDate(selectedChild.date_of_birth)}</span>
               </div>
             </div>
           </div>
@@ -275,7 +272,7 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                         <span className="font-mono text-[13px] text-neutral-500">({inv.invoice_number})</span>
                       </div>
                       <div className="text-neutral-500 text-[13px] mt-1 flex items-center gap-2">
-                        <span>تاريخ الاستحقاق: <span className="font-mono tabular-nums">{inv.due_date}</span></span>
+                        <span>تاريخ الاستحقاق: <span className="tabular-nums">{formatShortDate(inv.due_date)}</span></span>
                         <span>·</span>
                         <span className={`font-semibold ${inv.status === 'paid' ? 'text-emerald-700' : inv.status === 'partial' ? 'text-blue-700' : 'text-amber-700'}`}>
                           {inv.status === 'paid' ? 'مدفوعة بالكامل' : inv.status === 'partial' ? 'مدفوعة جزئياً' : 'مستحقة السداد'}
@@ -439,7 +436,7 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                 <div key={ann.id} className="p-4 rounded-xl border border-neutral-200 mb-3 text-start">
                   <div className="flex items-center justify-between text-xs font-bold text-neutral-900 mb-1">
                     <span>{ann.title}</span>
-                    <span className="text-[12px] font-mono text-neutral-400">{ann.created_at.slice(0, 10)}</span>
+                    <span className="text-[12px] text-neutral-400">{formatShortDate(ann.created_at)}</span>
                   </div>
                   <p className="text-xs text-neutral-600 leading-relaxed whitespace-pre-wrap">{ann.content}</p>
                 </div>
@@ -465,7 +462,7 @@ export const ParentPortal: React.FC<{ activeTab: string }> = ({ activeTab }) => 
                     <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
                       <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-teal-600" />
-                        <span className="font-bold text-sm text-neutral-900 font-mono tabular-nums"><bdi dir="ltr">{item.date}</bdi></span>
+                        <span className="font-bold text-sm text-neutral-900 tabular-nums">{formatArabicDate(item.date)}</span>
                       </div>
                       {item.attendance_status === 'present' ? (
                         <span className="text-[13px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">حضور بالفصل</span>

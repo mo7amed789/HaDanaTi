@@ -179,11 +179,7 @@ export const BillingManager: React.FC = () => {
 
       {message && <Toast message={message} onClose={() => setMessage('')} />}
 
-      {error && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
-          {error}
-        </div>
-      )}
+      {error && <Toast message={error} variant="error" onClose={() => setError('')} />}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

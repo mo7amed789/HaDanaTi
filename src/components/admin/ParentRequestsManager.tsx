@@ -4,6 +4,7 @@ import type { AbsenceNotice, ContactChangeRequest } from '../../types';
 import { apiFetch } from '../../services/api';
 import { Toast } from '../common/Toast';
 import { Clock, CheckCircle, XCircle, AlertCircle, Phone, Calendar } from 'lucide-react';
+import { formatShortDate } from '../../utils/format';
 
 export const ParentRequestsManager: React.FC = () => {
   const { user } = useAuth();
@@ -74,11 +75,7 @@ export const ParentRequestsManager: React.FC = () => {
 
       {message && <Toast message={message} onClose={() => setMessage('')} />}
 
-      {error && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
-          {error}
-        </div>
-      )}
+      {error && <Toast message={error} variant="error" onClose={() => setError('')} />}
 
       {/* Tabs */}
       <div className="flex items-center gap-2 p-1 bg-white border border-neutral-200 rounded-xl text-xs w-fit">
@@ -125,7 +122,7 @@ export const ParentRequestsManager: React.FC = () => {
                   </div>
                   <p className="text-xs text-neutral-700 mt-1 font-medium">السبب: {n.reason}</p>
                   <div className="text-[12px] text-neutral-400 mt-1">
-                    مقدم بواسطة: {n.parent_name} {n.parent_phone && `(${n.parent_phone})`} · {n.created_at.slice(0, 10)}
+                    مقدم بواسطة: {n.parent_name} {n.parent_phone && `(${n.parent_phone})`} · {formatShortDate(n.created_at)}
                   </div>
                 </div>
 
@@ -176,7 +173,7 @@ export const ParentRequestsManager: React.FC = () => {
                       {parsed.notes && <div className="text-neutral-500 text-[13px] mt-0.5">ملاحظة: {parsed.notes}</div>}
                     </div>
                     <div className="text-[12px] text-neutral-400 mt-1">
-                      طلب مقدم من: {req.parent_name} · {req.created_at.slice(0, 10)}
+                      طلب مقدم من: {req.parent_name} · {formatShortDate(req.created_at)}
                     </div>
                   </div>
 

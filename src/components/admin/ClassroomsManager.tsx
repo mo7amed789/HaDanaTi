@@ -150,11 +150,7 @@ export const ClassroomsManager: React.FC = () => {
 
       {message && <Toast message={message} onClose={() => setMessage('')} />}
 
-      {error && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
-          {error}
-        </div>
-      )}
+      {error && <Toast message={error} variant="error" onClose={() => setError('')} />}
 
       {/* Classrooms Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

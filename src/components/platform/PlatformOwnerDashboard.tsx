@@ -209,11 +209,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
 
       {message && <Toast message={message} onClose={() => setMessage('')} />}
 
-      {error && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
-          {error}
-        </div>
-      )}
+      {error && <Toast message={error} variant="error" onClose={() => setError('')} />}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
