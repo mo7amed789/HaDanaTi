@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../services/api';
-import { Users, UserPlus, Eye, EyeOff, Power, Building2, MapPin, Phone } from 'lucide-react';
+import { Users, UserPlus, Eye, EyeOff, Power, Building2, MapPin, Phone, Wand2 } from 'lucide-react';
+import { openNurserySetup } from '../../utils/onboarding';
 import { Toast } from '../common/Toast';
+import { formatShortDate, displayStaffEmail } from '../../utils/format';
 import {
   isValidEmail,
   normalizeEmail,
@@ -31,6 +33,8 @@ export const SettingsManager: React.FC = () => {
   const [staff, setStaff] = useState<StaffRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [settingsError, setSettingsError] = useState('');
+  const [memberError, setMemberError] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -58,15 +62,15 @@ export const SettingsManager: React.FC = () => {
   async function saveSettings(e: React.FormEvent) {
     e.preventDefault(); if (!nurseryId) return;
     const nameCheck = validateTextField(nurseryForm.name, 'اسم الحضانة', { required: true, min: 2, max: 120 });
-    if (!nameCheck.ok) { setError(nameCheck.error); return; }
+    if (!nameCheck.ok) { setSettingsError(nameCheck.error); return; }
     const phoneCheck = validateEgyptPhoneField(nurseryForm.phone, 'هاتف الحضانة', false);
-    if (!phoneCheck.ok) { setError(phoneCheck.error); return; }
+    if (!phoneCheck.ok) { setSettingsError(phoneCheck.error); return; }
     const cityCheck = validateTextField(nurseryForm.city, 'المدينة', { required: false, min: 2, max: 80 });
-    if (!cityCheck.ok) { setError(cityCheck.error); return; }
+    if (!cityCheck.ok) { setSettingsError(cityCheck.error); return; }
     const addrCheck = validateTextField(nurseryForm.address, 'العنوان', { required: false, min: 3, max: 250 });
-    if (!addrCheck.ok) { setError(addrCheck.error); return; }
+    if (!addrCheck.ok) { setSettingsError(addrCheck.error); return; }
 
-    setSaving(true); setError(''); setMessage('');
+    setSaving(true); setSettingsError(''); setMessage('');
     try {
       await apiFetch(`/api/nurseries/${nurseryId}/settings`, {
         method: 'PATCH',
@@ -86,28 +90,29 @@ export const SettingsManager: React.FC = () => {
       });
       setMessage('تم حفظ بيانات الحضانة بنجاح');
       void load();
-    } catch (err) { setError(err instanceof Error ? err.message : 'تعذر الحفظ'); }
+    } catch (err) { setSettingsError(err instanceof Error ? err.message : 'تعذر الحفظ'); }
     finally { setSaving(false); }
   }
 
   async function addMember(e: React.FormEvent) {
     e.preventDefault(); if (!nurseryId) return;
     const nameCheck = validateTextField(memberForm.fullName, 'الاسم الكامل', { required: true, min: 2, max: 100 });
-    if (!nameCheck.ok) { setError(nameCheck.error); return; }
-    if (!isValidEmail(memberForm.email)) { setError('البريد الإلكتروني غير صالح'); return; }
+    if (!nameCheck.ok) { setMemberError(nameCheck.error); return; }
+    const email = memberForm.email.trim();
+    if (email && !isValidEmail(email)) { setMemberError('البريد الإلكتروني غير صالح'); return; }
     const phoneCheck = validateEgyptMobileField(memberForm.phone, 'رقم موبايل العضو', true);
-    if (!phoneCheck.ok) { setError(phoneCheck.error); return; }
+    if (!phoneCheck.ok) { setMemberError(phoneCheck.error); return; }
     const passCheck = validatePasswordStrength(memberForm.password, 10, 'كلمة المرور');
-    if (!passCheck.ok) { setError(passCheck.error); return; }
+    if (!passCheck.ok) { setMemberError(passCheck.error); return; }
 
-    setSaving(true); setError(''); setMessage('');
+    setSaving(true); setMemberError(''); setMessage('');
     try {
       const r = await apiFetch<{ message: string }>(`/api/nurseries/${nurseryId}/staff`, {
         method: 'POST',
         body: JSON.stringify({
           role: memberForm.role,
           fullName: nameCheck.value,
-          email: normalizeEmail(memberForm.email),
+          email: email ? normalizeEmail(email) : undefined,
           phone: phoneCheck.value,
           password: passCheck.value,
         }),
@@ -115,7 +120,7 @@ export const SettingsManager: React.FC = () => {
       setMessage(r.message || 'تمت إضافة العضو بنجاح');
       setMemberForm({ fullName: '', email: '', phone: '', password: '', role: 'teacher' });
       void load();
-    } catch (err) { setError(err instanceof Error ? err.message : 'تعذر إضافة العضو'); }
+    } catch (err) { setMemberError(err instanceof Error ? err.message : 'تعذر إضافة العضو'); }
     finally { setSaving(false); }
   }
 
@@ -142,12 +147,14 @@ export const SettingsManager: React.FC = () => {
       <div>
         <h1 className="text-xl font-extrabold text-neutral-900 flex items-center gap-2"><Building2 size={22} className="text-teal-700" /> إعدادات الحضانة والفريق</h1>
         <p className="text-xs text-neutral-500 mt-1">عدّل بيانات حضانتك، وأنشئ حسابات المعلمات والسائقين والمديرين الإضافيين.</p>
+        <button type="button" className="text-button mt-2" onClick={openNurserySetup}><Wand2 size={15} /> معالج الإعداد السريع</button>
       </div>
       {error && <div className="form-error" role="alert">{error}</div>}
       {message && <Toast message={message} onClose={() => setMessage('')} />}
 
       <section className="panel" aria-labelledby="settings-heading">
         <h2 id="settings-heading" className="font-bold text-sm text-neutral-900 mb-4">بيانات الحضانة</h2>
+        {settingsError && <div className="form-error form-error-near" role="alert" aria-live="assertive">{settingsError}</div>}
         <form onSubmit={saveSettings} className="grid sm:grid-cols-2 gap-4">
           <div><label className={labelCls} htmlFor="set-name">اسم الحضانة *</label>
             <input id="set-name" className={inputCls} required value={nurseryForm.name} onChange={(e) => setNurseryForm({ ...nurseryForm, name: e.target.value })} /></div>
@@ -174,7 +181,7 @@ export const SettingsManager: React.FC = () => {
             <label className="flex items-center gap-2 text-xs font-bold text-neutral-700 mt-6"><input type="checkbox" checked={operationsForm.prorationEnabled} onChange={(e) => setOperationsForm({ ...operationsForm, prorationEnabled: e.target.checked })} /> احتساب الاشتراك بالتناسب عند الالتحاق منتصف الشهر</label>
           </div>
         </div>
-        {details && <p className="text-[12px] text-neutral-500 mt-4">عضو منذ {new Date(details.nursery.created_at).toLocaleDateString('ar-EG')}</p>}
+        {details && <p className="text-[12px] text-neutral-500 mt-4">عضو منذ {formatShortDate(details.nursery.created_at)}</p>}
       </section>
 
       <section className="panel" aria-labelledby="staff-heading">
@@ -191,7 +198,7 @@ export const SettingsManager: React.FC = () => {
               {staff.map((r) => (
                 <tr key={r.membership_id}>
                   <td data-label="الاسم" className="py-2.5 px-4 font-medium text-neutral-900"><div className="record-value">{r.full_name}{r.user_id === user?.id ? ' (أنت)' : ''}</div></td>
-                  <td data-label="البريد" className="py-2.5 px-4 font-mono"><div className="record-value">{r.email}</div></td>
+                  <td data-label="البريد" className="py-2.5 px-4 font-mono"><div className="record-value">{displayStaffEmail(r.email) || '—'}</div></td>
                   <td data-label="الدور" className="py-2.5 px-4"><div className="record-value"><span className="role-badge">{ROLE_AR[r.role] || r.role}</span></div></td>
                   <td data-label="الحالة" className="py-2.5 px-4"><div className="record-value">{r.is_active ? <span className="text-emerald-700 font-bold">نشط</span> : <span className="text-neutral-500 font-bold">معطّل</span>}</div></td>
                   <td data-label="إجراء" className="py-2.5 px-4"><div className="record-value">
@@ -209,6 +216,7 @@ export const SettingsManager: React.FC = () => {
         </div>
 
         <h3 className="font-bold text-[13px] text-neutral-900 mb-3 flex items-center gap-2"><UserPlus size={16} className="text-teal-700" /> إضافة عضو جديد</h3>
+        {memberError && <div className="form-error form-error-near" role="alert" aria-live="assertive">{memberError}</div>}
         <form onSubmit={addMember} className="grid sm:grid-cols-2 gap-4">
           <div><label className={labelCls} htmlFor="staff-role">الدور *</label>
             <select id="staff-role" className={inputCls} value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value })}>
@@ -216,8 +224,8 @@ export const SettingsManager: React.FC = () => {
             </select></div>
           <div><label className={labelCls} htmlFor="staff-name">الاسم الكامل *</label>
             <input id="staff-name" className={inputCls} required value={memberForm.fullName} onChange={(e) => setMemberForm({ ...memberForm, fullName: e.target.value })} placeholder="الاسم الكامل" /></div>
-          <div><label className={labelCls} htmlFor="staff-email">البريد الإلكتروني *</label>
-            <input id="staff-email" className={inputCls} type="email" dir="ltr" required value={memberForm.email} onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })} placeholder="name@example.com" /></div>
+          <div><label className={labelCls} htmlFor="staff-email">البريد الإلكتروني (اختياري)</label>
+            <input id="staff-email" className={inputCls} type="email" dir="ltr" value={memberForm.email} onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })} placeholder="name@example.com" /></div>
           <div><label className={labelCls} htmlFor="staff-phone">رقم الموبايل المصري * (لتسجيل الدخول)</label>
             <input id="staff-phone" className={inputCls} type="tel" inputMode="tel" dir="ltr" required value={memberForm.phone} onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })} placeholder="01012345678" /></div>
           <div className="sm:col-span-2"><label className={labelCls} htmlFor="staff-password">كلمة المرور * (١٠ أحرف على الأقل — سيشاركها العضو عند أول دخول)</label>
