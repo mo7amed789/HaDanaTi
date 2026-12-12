@@ -21,6 +21,8 @@ interface SaaSPlan {
   is_active: number;
 }
 
+const PLATFORM_CHILD_FEE_EGP = 10;
+
 interface AuditLog {
   id: string;
   action: string;
@@ -64,7 +66,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentData, setPaymentData] = useState({
     nurseryId: '',
-    amountEgp: '2200',
+    amountEgp: '0',
     paymentMethod: 'instapay',
     referenceNo: '',
     notes: '',
@@ -166,6 +168,11 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
     }
   };
 
+  const suggestedFeeFor = (nurseryId: string) => {
+    const nursery = nurseries.find((item) => item.id === nurseryId);
+    return nursery ? ((nursery.active_children_count || 0) * PLATFORM_CHILD_FEE_EGP).toFixed(2) : '0';
+  };
+
   if (loading) {
     return <div className="p-8 text-center text-sm text-neutral-500">جاري تحميل بيانات المنصة...</div>;
   }
@@ -179,7 +186,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
             لوحة إدارة المنصة (Platform Owner)
           </h1>
           <p className="text-xs text-neutral-500 mt-0.5">
-            إدارة اشتراكات الحضانات المصرية، تحديد باقات وسعة الأطفال، ومتابعة الإيرادات
+            إدارة الحضانات المصرية، وحساب رسوم المنصة تلقائيًا حسب عدد الأطفال
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -273,7 +280,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
                 <div>
                   <h3 className="font-bold text-sm text-neutral-900">{p.name}</h3>
                   <div className="mt-3 text-2xl font-extrabold font-mono text-teal-800">
-                    {(p.monthly_price_piastres / 100).toLocaleString('en-US')} <span className="text-xs font-normal">ج.م / شهرياً</span>
+                    ١٠ <span className="text-xs font-normal">ج.م / طفل / شهرياً</span>
                   </div>
                   <div className="mt-2 text-xs text-neutral-600 space-y-1">
                     <p>• الحد الأقصى للأطفال: <span className="font-bold font-mono">{p.max_children} طفل</span></p>
@@ -365,8 +372,9 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
                       <td data-label="باقة الاشتراك" className="py-3 px-4"><div className="record-value">
                         <div className="font-semibold text-teal-800">{n.plan_name || 'الأساسية'}</div>
                         <div className="text-[13px] text-neutral-500 font-mono tabular-nums">
-                          {n.monthly_price_piastres ? (n.monthly_price_piastres / 100).toLocaleString('en-US') : 0} ج.م / شهر
+                          <span className="text-teal-800">{((n.platform_monthly_fee_piastres || 0) / 100).toLocaleString('en-US')} ج.م / شهر</span>
                         </div>
+                        <div className="text-[11px] text-neutral-500">{n.active_children_count || 0} طفل × ١٠ جنيه</div>
                       </div></td>
                       <td data-label="سعة الأطفال المستهلكة" className="py-3 px-4"><div className="record-value">
                         <div className="flex items-center gap-2">
@@ -468,7 +476,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
                 >
                   {plans.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} (حتى {p.max_children} طفل) — {(p.monthly_price_piastres / 100).toLocaleString('en-US')} ج.م
+                      {p.name} (حتى {p.max_children} طفل) — ١٠ ج.م لكل طفل شهريًا
                     </option>
                   ))}
                 </select>
@@ -536,7 +544,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
                 <select id="PlatformOwnerDashboard-field-7"
                   required
                   value={paymentData.nurseryId}
-                  onChange={(e) => setPaymentData({ ...paymentData, nurseryId: e.target.value })}
+                  onChange={(e) => { const nurseryId = e.target.value; setPaymentData({ ...paymentData, nurseryId, amountEgp: suggestedFeeFor(nurseryId) }); }}
                   className="w-full px-3 py-2 border border-neutral-300 rounded-xl bg-white"
                 >
                   <option value="">اختر الحضانة...</option>
@@ -550,6 +558,7 @@ export const PlatformOwnerDashboard: React.FC<{ activeSubTab: string }> = ({ act
 
               <div>
                 <label className="block font-bold text-neutral-700 mb-1" htmlFor="PlatformOwnerDashboard-field-8">المبلغ المسدد (بالجنيه المصري) *</label>
+                <p className="text-[11px] text-teal-700 mb-1">المبلغ المقترح = عدد الأطفال النشطين × ١٠ جنيه شهريًا</p>
                 <input id="PlatformOwnerDashboard-field-8"
                   type="number"
                   required

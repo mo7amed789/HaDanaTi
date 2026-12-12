@@ -147,12 +147,12 @@ export const RegisterView: React.FC<{ onBackToLogin: () => void }> = ({ onBackTo
                     <input type="radio" name="plan" value={p.id} checked={form.planId === p.id} onChange={set('planId')} className="accent-teal-700" />
                     <span className="flex-1"><strong className="block text-sm text-neutral-900">{p.name}</strong>
                       <small className="text-neutral-500">حتى {p.max_children} طفل</small></span>
-                    <span className="text-sm font-extrabold text-teal-800">{(p.monthly_price_piastres / 100).toLocaleString('en-US')} ج.م<small className="block text-[11px] font-normal text-neutral-500">شهريًا بعد التجربة</small></span>
+                    <span className="text-sm font-extrabold text-teal-800">١٠ ج.م<small className="block text-[11px] font-normal text-neutral-500">لكل طفل شهريًا</small></span>
                   </label>
                 ))}
                 {!plans.length && <p className="text-sm text-neutral-500">جارٍ تحميل الباقات…</p>}
               </div>
-              <p className="text-xs text-neutral-500 flex items-center gap-1.5"><CheckCircle2 size={15} className="text-teal-700" /> تجربة مجانية ١٤ يومًا على هذه الباقة — لن يُخصم أي مبلغ اليوم.</p>
+              <p className="text-xs text-neutral-500 flex items-center gap-1.5"><CheckCircle2 size={15} className="text-teal-700" /> رسوم المنصة: ١٠ جنيه شهريًا لكل طفل نشط، وتتحسب تلقائيًا بعد تسجيل الأطفال.</p>
               <div className="flex gap-2">
                 <button type="button" className="secondary-button flex-1" onClick={() => setStep(1)}><ArrowRight size={17} /> رجوع</button>
                 <button type="button" className="primary-button flex-[2]" onClick={() => setStep(3)}>التالي: حساب المدير<ArrowLeft size={18} /></button>

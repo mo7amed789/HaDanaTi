@@ -14,6 +14,7 @@ import {
 } from './validation';
 
 type Body = Record<string, any>;
+const PLATFORM_CHILD_FEE_PIASTRES = 1000;
 
 export async function getStats(env: Env) {
   const nurseries = await one<{ c: number }>(env, 'SELECT COUNT(*) AS c FROM nurseries');
@@ -64,6 +65,7 @@ export async function listNurseries(env: Env) {
         max_children: plan?.max_children ?? null,
         monthly_price_piastres: plan?.monthly_price_piastres ?? null,
         active_children_count: countMap.get(String(n.id)) ?? 0,
+        platform_monthly_fee_piastres: (countMap.get(String(n.id)) ?? 0) * PLATFORM_CHILD_FEE_PIASTRES,
         admin_name: admin?.full_name ?? null,
         admin_email: admin?.email ?? null,
       };

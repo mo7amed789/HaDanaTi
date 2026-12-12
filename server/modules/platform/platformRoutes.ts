@@ -5,6 +5,7 @@ import { db } from '../../db/database';
 import { requireAuth, requirePlatformOwner, AuthenticatedRequest, logAudit } from '../../middleware/auth';
 
 export const platformRouter = Router();
+const PLATFORM_CHILD_FEE_PIASTRES = 1000;
 
 // All routes in platformRouter require Platform Owner role
 platformRouter.use(requireAuth, requirePlatformOwner);
@@ -48,13 +49,14 @@ platformRouter.get('/nurseries', (_req, res) => {
       p.max_children,
       p.monthly_price_piastres,
       (SELECT COUNT(*) FROM children c WHERE c.nursery_id = n.id AND c.status = 'active') as active_children_count,
+      (SELECT COUNT(*) FROM children c WHERE c.nursery_id = n.id AND c.status = 'active') * ? as platform_monthly_fee_piastres,
       (SELECT u.full_name FROM nursery_memberships m JOIN users u ON u.id = m.user_id WHERE m.nursery_id = n.id AND m.role = 'admin' LIMIT 1) as admin_name,
       (SELECT u.email FROM nursery_memberships m JOIN users u ON u.id = m.user_id WHERE m.nursery_id = n.id AND m.role = 'admin' LIMIT 1) as admin_email
     FROM nurseries n
     LEFT JOIN nursery_subscriptions s ON s.nursery_id = n.id
     LEFT JOIN saas_plans p ON p.id = s.plan_id
     ORDER BY n.created_at DESC
-  `).all();
+  `).all(PLATFORM_CHILD_FEE_PIASTRES);
 
   res.json({ nurseries });
 });

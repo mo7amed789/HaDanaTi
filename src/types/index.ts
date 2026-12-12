@@ -42,6 +42,7 @@ export interface Nursery {
   plan_name?: string;
   max_children?: number;
   monthly_price_piastres?: number;
+  platform_monthly_fee_piastres?: number;
   active_children_count?: number;
   admin_name?: string;
   admin_email?: string;
