@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { BrandLogo } from './Brand';
 import { isSoundMuted, setSoundMuted, unlockAudio } from '../../utils/sound';
 
@@ -14,7 +14,6 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
   const [canSkip, setCanSkip] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [sound, setSound] = useState<SoundState>(() => (isSoundMuted() ? 'muted' : 'blocked'));
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const finishedRef = useRef(false);
   const exitingRef = useRef(false);
   const fsGestureAtRef = useRef(0);
@@ -126,13 +125,6 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
     return () => window.removeEventListener('keydown', onKey);
   }, [canSkip]);
 
-  // Stay in sync with the browser however fullscreen was entered or left (Esc included).
-  useEffect(() => {
-    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
-  }, []);
-
   useEffect(() => {
     if (!exiting) return;
     exitingRef.current = true;
@@ -164,29 +156,6 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
     // keeps playing with sound on; the next tap skips.
     if (Date.now() - fsGestureAtRef.current < 600) return;
     finish();
-  }
-
-  /**
-   * Explicit, gesture-driven fullscreen for the film. The boot screen itself is
-   * already a fixed full-viewport surface, so when the API is denied (sandboxed
-   * iframe, …) the film simply stays full-bleed in place — same visual result.
-   */
-  function toggleFullscreen(event: React.MouseEvent) {
-    event.stopPropagation(); // the button must not count as a skip tap
-    // The pointerdown of this very press already entered fullscreen via the
-    // unlock handler; toggling here would instantly undo it.
-    if (Date.now() - fsGestureAtRef.current < 600) return;
-    if (document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => undefined);
-      return;
-    }
-    const container = containerRef.current;
-    if (!container) return;
-    try {
-      void container.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
-    } catch {
-      /* fallback: the boot surface already fills the viewport */
-    }
   }
 
   function toggleSound() {
@@ -229,17 +198,6 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
       </div>
       {canSkip && (
         <div className="boot-startup-tools">
-          <button
-            className="boot-startup-sound"
-            type="button"
-            onClick={toggleFullscreen}
-            aria-pressed={isFullscreen}
-            aria-label={isFullscreen ? 'الخروج من ملء الشاشة' : 'عرض الفيلم بملء الشاشة'}
-            title={isFullscreen ? 'تصغير (Esc)' : 'ملء الشاشة'}
-          >
-            {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-            <span>{isFullscreen ? 'تصغير' : 'ملء الشاشة'}</span>
-          </button>
           <button
             className="boot-startup-sound"
             type="button"
