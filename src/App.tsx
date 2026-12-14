@@ -21,6 +21,8 @@ import { AutoSignOut } from './components/common/AutoSignOut';
 import { SignInTransition } from './components/common/SignInTransition';
 import { NurserySetupWizard } from './components/admin/NurserySetupWizard';
 import { isNurserySetupRequested, completeNurserySetup, SETUP_EVENT } from './utils/onboarding';
+import { useFullscreenPresentation } from './utils/fullscreen';
+import { PresentationControls } from './components/common/PresentationControls';
 
 const AppContent: React.FC = () => {
   const { user, loading } = useAuth();
@@ -30,6 +32,12 @@ const AppContent: React.FC = () => {
   const [signInVeil, setSignInVeil] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const wasLoggedOut = useRef(false);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const presentation = useFullscreenPresentation(mainRef);
+  const presentationExit = presentation.exit;
+
+  // Presenting is tied to one signed-in workspace; end it on sign-out or switch.
+  useEffect(() => { presentationExit(); }, [user?.id, user?.activeMembership?.id, presentationExit]);
 
   // New nurseries land in the guided setup until it is finished or skipped.
   useEffect(() => {
@@ -82,10 +90,22 @@ const AppContent: React.FC = () => {
     return (
     <div className="app-shell font-sans" dir="rtl">
       {/* Top Navbar */}
-      <Navbar currentTab={currentTab} onTabChange={setCurrentTab} />
+      <Navbar currentTab={currentTab} onTabChange={setCurrentTab} onPresent={presentation.presenting ? presentation.exit : presentation.enter} presenting={presentation.presenting} />
 
-      {/* Main Viewport Container */}
-      <main id="main-content" tabIndex={-1} className="app-main" key={`${user.id}-${user.activeMembership?.id || 'platform'}`}>
+      {/* Main Viewport Container — also the full-screen presentation surface. */}
+      <main id="main-content" tabIndex={-1} ref={mainRef} className={`app-main${presentation.presenting ? ' is-presenting' : ''}${presentation.fallback ? ' is-present-fallback' : ''}`} key={`${user.id}-${user.activeMembership?.id || 'platform'}`}>
+        {presentation.presenting && (
+          <PresentationControls
+            progress={presentation.progress}
+            screen={presentation.screen}
+            screens={presentation.screens}
+            onNext={presentation.next}
+            onPrev={presentation.prev}
+            onFirst={presentation.first}
+            onLast={presentation.last}
+            onExit={presentation.exit}
+          />
+        )}
         {isPlatformOwner ? (
           <PlatformOwnerDashboard activeSubTab={currentTab} />
         ) : role === 'admin' ? (

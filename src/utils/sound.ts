@@ -20,6 +20,19 @@ export function setSoundMuted(muted: boolean) {
   }
 }
 
+/** Wake the audio engine on the first real gesture, so a later chime can play. */
+export function unlockAudio() {
+  const AudioCtor = window.AudioContext
+    || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtor) return;
+  try {
+    sharedContext ??= new AudioCtor();
+    void sharedContext.resume().catch(() => undefined);
+  } catch {
+    /* sound is a nicety, never a requirement */
+  }
+}
+
 /** A very soft three-note chime. Peak gain stays low on purpose. */
 export function playSoftChime(volume = 0.045) {
   if (isSoundMuted()) return;

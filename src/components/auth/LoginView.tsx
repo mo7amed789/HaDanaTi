@@ -68,25 +68,29 @@ export const LoginView: React.FC<{ onRegister?: () => void }> = ({ onRegister })
           <div>
             <label htmlFor="login-identifier" className="flex items-center gap-1.5">
               <Smartphone size={15} className="text-teal-700" />
-              <span>رقم الموبايل المصري</span>
+              <span>رقم الموبايل</span>
               <span className="text-xs font-normal text-neutral-500">(أو البريد الإلكتروني)</span>
             </label>
             <input
               id="login-identifier"
               type="text"
-              inputMode="tel"
+              inputMode="email"
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               required
               value={identifier}
               onChange={e => { setIdentifier(e.target.value); if (error) setError(''); }}
-              placeholder="01012345678"
+              placeholder="01012345678 أو name@example.com"
               dir="ltr"
               aria-invalid={Boolean(idCheck && !idCheck.ok)}
+              aria-describedby="login-identifier-hint"
             />
             {idCheck && !idCheck.ok ? (
-              <small className="block mt-1.5 text-xs text-rose-700 font-medium">{idCheck.error}</small>
+              <small id="login-identifier-hint" className="block mt-1.5 text-xs text-rose-700 font-medium">{idCheck.error}</small>
             ) : (
-              <small className="block mt-1.5 text-xs text-neutral-500">أدخل 11 رقمًا يبدأ بـ 010 أو 011 أو 012 أو 015 (يدعم +20)</small>
+              <small id="login-identifier-hint" className="block mt-1.5 text-xs text-neutral-500">رقم موبايل من 11 رقمًا يبدأ بـ 010 أو 011 أو 012 أو 015 (يدعم +20)، أو بريد إلكتروني كامل.</small>
             )}
           </div>
           <div>
