@@ -16,7 +16,8 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
   const [sound, setSound] = useState<SoundState>(() => (isSoundMuted() ? 'muted' : 'blocked'));
   const finishedRef = useRef(false);
   const exitingRef = useRef(false);
-  const fsGestureAtRef = useRef(0);
+  const gestureAtRef = useRef(0);
+  const gestureConsumedRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const onFinishedRef = useRef(onFinished);
@@ -28,11 +29,10 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
    * where blocked) and again on the first tap/keypress — where the fixed
    * boot surface already fills the viewport visually in the meantime.
    */
-  const requestBootFullscreen = useCallback((fromGesture: boolean) => {
+  const requestBootFullscreen = useCallback(() => {
     if (document.fullscreenElement || exitingRef.current) return;
     const container = containerRef.current;
     if (!container) return;
-    if (fromGesture) fsGestureAtRef.current = Date.now();
     try {
       void container.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
     } catch {
@@ -46,6 +46,7 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
     if (!video) return false;
     try {
       video.muted = false;
+      video.volume = 1;
       await video.play();
       setSound('playing');
       return true;
@@ -62,6 +63,7 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
     // Try sound first. Some phones allow it; the rest fall back to a silent film.
     if (!isSoundMuted()) {
       video.muted = false;
+      video.volume = 1;
       try {
         await video.play();
         setSound('playing');
@@ -81,25 +83,35 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
 
   useEffect(() => {
     void startVideo();
-    requestBootFullscreen(false);
+    requestBootFullscreen();
     const unlock = (event?: Event) => {
       unlockAudio();
-      // First real gesture (not the synthetic touchstart that precedes a tap):
-      // enter native fullscreen by default instead of only unmuting.
-      if (event?.type !== 'touchstart' && !(event instanceof KeyboardEvent && event.key === 'Escape')) {
-        requestBootFullscreen(true);
+      const isEscapeKey = event instanceof KeyboardEvent && event.key === 'Escape';
+      // Chrome only allows sound after a user gesture (or once a site earns a
+      // high Media Engagement Index, which the on-load attempt in startVideo
+      // uses when available). So unmute on the very first interaction of any
+      // kind — capture phase, before any handler can stop propagation.
+      // touchstart only primes it: the pointerdown of the same tap follows
+      // and is the gesture that counts, so it must not consume the first tap.
+      if (!isEscapeKey && event?.type !== 'touchstart' && !gestureConsumedRef.current) {
+        gestureConsumedRef.current = true;
+        gestureAtRef.current = Date.now();
       }
+      if (event?.type !== 'touchstart' && !isEscapeKey) requestBootFullscreen();
       if (exitingRef.current || isSoundMuted()) return;
       void tryUnmute();
     };
-    // Phones report a touch before a pointer; listen to both so sound starts on the first tap.
-    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
     window.addEventListener('touchstart', unlock, { passive: true });
-    window.addEventListener('keydown', unlock);
+    window.addEventListener('keydown', unlock, { capture: true });
+    // Keyboard-generated clicks (Enter/Space on a focused control) may arrive
+    // without a pointerdown; this capture-phase click is the fallback unlock.
+    window.addEventListener('click', unlock, { capture: true, passive: true });
     return () => {
-      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('pointerdown', unlock, { capture: true });
       window.removeEventListener('touchstart', unlock);
-      window.removeEventListener('keydown', unlock);
+      window.removeEventListener('keydown', unlock, { capture: true });
+      window.removeEventListener('click', unlock, { capture: true });
     };
   }, [requestBootFullscreen, startVideo, tryUnmute]);
 
@@ -116,8 +128,8 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' && event.key !== 'Enter') return;
       if (event.target instanceof HTMLElement && event.target.closest('button')) return;
-      // The press that just entered fullscreen must not also skip the film.
-      if (Date.now() - fsGestureAtRef.current < 600) return;
+      // The first press that unlocked sound/fullscreen must not also skip.
+      if (Date.now() - gestureAtRef.current < 600) return;
       event.preventDefault();
       finish();
     };
@@ -152,9 +164,9 @@ export const BootStartup: React.FC<{ onFinished: () => void }> = ({ onFinished }
   /** A tap or click anywhere on the intro skips it, after the short guard. */
   function skipFromAnywhere() {
     if (!canSkip || exitingRef.current) return;
-    // The tap that just entered fullscreen (pointerdown precedes click)
-    // keeps playing with sound on; the next tap skips.
-    if (Date.now() - fsGestureAtRef.current < 600) return;
+    // The tap that just unlocked sound/fullscreen (pointerdown precedes
+    // click) keeps playing with sound on; the next tap skips.
+    if (Date.now() - gestureAtRef.current < 600) return;
     finish();
   }
 
